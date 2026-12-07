@@ -1,0 +1,3588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Virtual CCUS</title>
+<!--
+  LAB VIRTUAL CCUS
+  Penyusun : Feridiana Katarina Minda (24725001), Master of Physics Teaching, Institut Teknologi Bandung
+  Spesifikasi: dokumen "Spesifikasi SDD — Lab Virtual CCUS"
+
+  Riwayat versi
+    proto 26 = proto 25 + identitas penyusun dan pembimbing; menu Tentang menjadi tab
+               tersendiri dengan kartu identitas di paling atas; nama media cukup "Lab Virtual CCUS"
+               (kode dirapikan per bagian; tampilan dan fungsi tidak berubah)
+    proto 25 = proto 24 + ilustrasi pembuka digambar ulang (pipa menyambung rapi,
+               titik aliran tepat di dalam pipa, detail bangunan dan proses)
+    proto 24 = proto 23 + perbaikan teks substitusi rumus 6b (4,45) dan teks langkah Plan
+
+  Peta file (cari judul bagian dengan Ctrl+F)
+    CSS  (<style>)  1 Dasar · 2 Tombol · 3 Navigasi · 4 Beranda · 5 Bagian umum · 6 Materi
+                    7 Lab virtual · 8 Rumus & hasil · 9 SDD & inkuiri · 10 Tentang · 11 Footer
+    HTML (<body>)   Navigasi · 1 Beranda · 2 Materi · 3 Lab virtual · 4 Rumus & hasil
+                    5 Proses SDD · 6 Inkuiri · 7 Tentang · Footer
+    JS              A Model & panel · B Tampilan 3D · C Cadangan 3D · D Menu & tombol
+-->
+<meta name="description" content="Lab virtual CCUS untuk SMA dan universitas: CO₂ dari kebakaran hutan, limbah kopi, dan knalpot mobil ditangkap, ditekan, lalu dijadikan beton atau disimpan di bawah tanah.">
+<style>
+/*
+CATATAN DESAIN
+VOICE: lab sekolah yang tenang dan jelas; angka diutamakan, dekorasi secukupnya.
+IDEA: papan skema proses di ruang kontrol pabrik: satu jalur pipa dari sumber sampai beton/bawah tanah.
+PICTURE: diorama 3D (three.js) potongan tanah; titik CO₂ bercahaya mengalir, cabang tepat sesuai η dan α.
+COLOUR and TYPE: tema malam milik prototipe guru (biru gelap, cyan, oranye, kuning, ungu); system-ui.
+LAYOUT: skema + ringkasan di kiri, panel masukan di kanan; di bawahnya hasil rumus, SDD, mode inkuiri.
+*/
+
+/* ============================================================
+   1. DASAR: warna (variabel), huruf, elemen umum
+   ============================================================ */
+:root {
+  color-scheme: dark;
+  --bg: #0a1220; /* latar halaman */
+  --pn: #111d36; /* latar kartu/panel */
+  --ln: #223a63; /* garis tepi */
+  --tx: #dbe6ff; /* teks utama */
+  --mu: #8ba0c8; /* teks redup */
+  --cy: #22d3ee; /* cyan: aksen, kompresi */
+  --gr: #34d399; /* hijau: CO₂ tertangkap */
+  --or: #fb923c; /* oranye: CO₂ lepas ke udara */
+  --pu: #a78bfa; /* ungu: CO₂ disimpan */
+  --ye: #facc15; /* kuning: CO₂ ke beton */
+  --rd: #f87171; /* merah: galat */
+  --in: #0b1630; /* latar kolom isian */
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  overflow-x: clip;
+}
+h1 {
+  font-size: 18px;
+  margin: 0;
+}
+h1 small {
+  display: block;
+  color: var(--mu);
+  font-weight: 400;
+  font-size: 13px;
+}
+h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--mu);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+h4 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  color: var(--cy);
+}
+.note {
+  color: var(--mu);
+  font-size: 12px;
+}
+.scroll {
+  overflow-x: auto;
+}
+code,
+.f {
+  background: var(--in);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--cy);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 64px;
+}
+a {
+  color: var(--cy);
+}
+.wrap {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ============================================================
+   2. TOMBOL DAN KONTROL UMUM
+   ============================================================ */
+.btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+button,
+select {
+  background: var(--pn);
+  color: var(--tx);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font: inherit;
+  min-height: 36px;
+}
+button:hover {
+  border-color: var(--cy);
+}
+button.on {
+  background: #0e3a4a;
+  border-color: var(--cy);
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cy);
+  outline-offset: 2px;
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.seg button {
+  border: 0;
+  border-radius: 0;
+}
+
+/* ============================================================
+   3. NAVIGASI ATAS (menu lengket)
+   ============================================================ */
+.topnav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px max(3vw, 14px);
+  background: rgba(10, 18, 32, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--ln);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tx);
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 16px;
+  flex: none;
+}
+.links {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.links::-webkit-scrollbar {
+  display: none;
+}
+.links a {
+  flex: none;
+  color: var(--mu);
+  text-decoration: none;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.links a:hover,
+.links a.act {
+  color: var(--tx);
+  background: var(--pn);
+}
+@media (max-width: 600px) {
+  .brand span {
+    display: none;
+  }
+  .topnav {
+    gap: 8px;
+  }
+  .links a {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+}
+
+/* ============================================================
+   4. BERANDA (judul + ilustrasi pembuka)
+   ============================================================ */
+.hero {
+  padding: clamp(28px, 5vw, 72px) max(3vw, 14px);
+  background: radial-gradient(1200px 500px at 80% 0%, #1c2c55 0, transparent 60%), var(--bg);
+  border-bottom: 1px solid var(--ln);
+}
+.herogrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: center;
+}
+.hero h1 {
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.05;
+  margin: 6px 0 14px;
+  text-wrap: balance;
+}
+.kicker {
+  margin: 0;
+  color: var(--cy);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--cy);
+  color: #06222e;
+  font-weight: 700;
+  text-decoration: none;
+}
+.cta.ghost {
+  background: none;
+  color: var(--tx);
+  border: 1px solid var(--ln);
+}
+.cta:hover {
+  filter: brightness(1.08);
+}
+.hero .btns {
+  margin-top: 18px;
+}
+.heroart {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+@media (max-width: 900px) {
+  .herogrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroart .flow {
+    display: none;
+  }
+}
+
+/* ============================================================
+   5. BAGIAN UMUM: pita section, judul, kartu, kotak fakta
+   ============================================================ */
+.card {
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 12px;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+.lead {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #c5d3f0;
+  max-width: 68ch;
+  margin: 0 0 6px;
+}
+.band {
+  padding: clamp(28px, 4vw, 56px) max(3vw, 14px);
+}
+.band.alt {
+  background: #0d1628;
+  border-block: 1px solid var(--ln);
+}
+.sechead {
+  margin-bottom: 16px;
+}
+.sechead h2 {
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.1;
+  margin: 0 0 8px;
+}
+.sechead.row2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.sub3 {
+  font-size: 18px;
+  margin: 24px 0 10px;
+  color: var(--tx);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.factbox {
+  margin-top: 16px;
+  background: linear-gradient(135deg, #1e1640, #111d36);
+  border: 1px solid #4c3d8f;
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.factbox h4 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: #ddd6fe;
+}
+.factbox p {
+  margin: 0;
+  color: #d6ddf2;
+  max-width: 90ch;
+}
+.band .main {
+  padding: 0;
+}
+
+/* ============================================================
+   6. MATERI: kartu sumber CO₂ dan langkah perjalanan CO₂
+   ============================================================ */
+.cards3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.scard {
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.scard h4 {
+  margin: 0;
+  font-size: 17px;
+}
+.scard p {
+  margin: 0 0 6px;
+  color: #c5d3f0;
+  flex: 1;
+}
+.scard button {
+  align-self: flex-start;
+  min-height: 40px;
+}
+.scard .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.flowsteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.fs {
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 14px;
+}
+.fs b {
+  font-size: 17px;
+}
+.fs p {
+  margin: 6px 0 0;
+  color: #c5d3f0;
+}
+@media (max-width: 900px) {
+  .cards3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flowsteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .flowsteps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ============================================================
+   7. LAB VIRTUAL: tampilan 3D, label, legenda, ringkasan, panel masukan
+   ============================================================ */
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 12px;
+  padding: 12px 16px;
+  align-items: start;
+}
+.wide {
+  margin: 0 16px 12px;
+}
+.view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/10;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0b1630;
+  touch-action: none;
+}
+.view > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.l2d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.v3msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--mu);
+}
+.camb {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 3;
+  background: rgba(17, 29, 54, 0.85);
+}
+.hint3 {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 3;
+  font-size: 12px;
+  color: #cbd5e1;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+.lbl {
+  font:
+    600 12px/1.3 system-ui,
+    sans-serif;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: rgba(8, 14, 28, 0.82);
+  border: 1px solid #22d3ee;
+  color: #dbe6ff;
+  white-space: nowrap;
+}
+.lbl.or {
+  border-color: #fb923c;
+  color: #fdba74;
+}
+.lbl.gr {
+  border-color: #34d399;
+  color: #6ee7b7;
+}
+.lbl.ye {
+  border-color: #facc15;
+  color: #fde68a;
+}
+.lbl.pu {
+  border-color: #a78bfa;
+  color: #ddd6fe;
+}
+.lbl.pu.bad {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+.lbl.cy {
+  color: #bfe3f0;
+}
+.lbl.src {
+  border-color: #e0a070;
+  color: #f5c9a0;
+}
+.lbl.mut {
+  border: 0;
+  background: none;
+  color: #cbd5e1;
+  font-weight: 500;
+  text-shadow: 0 1px 3px #000;
+}
+.lbl.tick {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #e5e7eb;
+  font-weight: 500;
+  font-size: 11px;
+  text-shadow: 0 1px 3px #000;
+}
+.lbl.pill {
+  font-weight: 700;
+  font-size: 11px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 4px 0;
+  color: var(--mu);
+  font-size: 12px;
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.st {
+  background: var(--in);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 6px 9px;
+}
+.st span {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+}
+.st b {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.st.hot {
+  border-color: var(--or);
+}
+.st.hot b {
+  color: var(--or);
+}
+.side select {
+  width: 100%;
+}
+.ctl {
+  margin: 8px 0 10px;
+}
+.lab {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lab i {
+  color: var(--cy);
+  font-style: italic;
+}
+.u {
+  color: var(--mu);
+  white-space: nowrap;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 8px;
+  align-items: center;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--cy);
+}
+input[type="text"],
+input[type="number"] {
+  background: var(--in);
+  color: var(--tx);
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 5px 7px;
+  font: inherit;
+  width: 100%;
+}
+input.bad {
+  border-color: var(--rd);
+}
+.hint {
+  margin: 2px 0 0;
+  color: var(--mu);
+  font-size: 12px;
+}
+.err {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--rd);
+}
+.err.warn {
+  color: var(--ye);
+}
+.err:empty {
+  display: none;
+}
+.tagx {
+  font-size: 11px;
+  border: 1px solid var(--ye);
+  color: var(--ye);
+  border-radius: 8px;
+  padding: 0 6px;
+  font-style: normal;
+}
+.flag {
+  font-size: 12px;
+  color: var(--ye);
+  margin: 4px 0 0;
+}
+body:not(.uni) .uni {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .view {
+    aspect-ratio: 4/4.2;
+  }
+  .lbl.or,
+  .lbl.gr,
+  .lbl.cy,
+  .lbl.ye:not(.keep),
+  .lbl.mut,
+  .lbl.src {
+    display: none;
+  }
+  .lbl {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  .hint3 {
+    display: none;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) 90px;
+  }
+  .wide {
+    margin: 0 12px 10px;
+  }
+}
+
+/* ============================================================
+   8. RUMUS & HASIL: tabel, rumus, substitusi
+   ============================================================ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th,
+td {
+  border-bottom: 1px solid var(--ln);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  color: var(--mu);
+  font-weight: 500;
+}
+td.num {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--tx);
+  font-weight: 600;
+}
+.sub {
+  display: block;
+  color: var(--mu);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.eq {
+  background: var(--in);
+  border-left: 3px solid var(--cy);
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+}
+@media (max-width: 600px) {
+  #der tr:first-child {
+    display: none;
+  }
+  #der tr {
+    display: grid;
+    grid-template-columns: 2.4em minmax(0, 1fr);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ln);
+  }
+  #der td {
+    border: 0;
+    padding: 2px 6px;
+  }
+  #der td:nth-child(n + 3) {
+    grid-column: 2;
+  }
+  #der td.num {
+    text-align: left;
+  }
+}
+
+/* ============================================================
+   9. PROSES SDD & INKUIRI: langkah, status lulus/gagal, log
+   ============================================================ */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  border: 1px solid;
+}
+.pass {
+  color: var(--gr);
+}
+.fail {
+  color: var(--rd);
+}
+.wait {
+  color: var(--ye);
+}
+.bar {
+  height: 8px;
+  background: var(--in);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--gr);
+}
+textarea {
+  width: 100%;
+  background: var(--in);
+  color: var(--tx);
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 6px;
+  font:
+    12px ui-monospace,
+    Consolas,
+    monospace;
+}
+
+/* ============================================================
+   10. TENTANG: tab tersendiri + kartu identitas penyusun dan pembimbing
+   ============================================================ */
+/* Tab Tentang: bagian Tentang hanya tampil saat menu "Tentang" dipilih (kelas body.page-about),
+   dan saat itu bagian lain disembunyikan sehingga kartu identitas berada di paling atas. */
+body:not(.page-about) #about {
+  display: none;
+}
+body.page-about .hero,
+body.page-about section:not(#about) {
+  display: none;
+}
+body.page-about #about {
+  min-height: calc(100vh - 60px);
+}
+.idcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  border: 1px solid #2b4677;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #142650 0%, #101c38 60%, #0f1830 100%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  margin: 0 0 clamp(24px, 3vw, 36px);
+}
+.idmain {
+  padding: clamp(18px, 3vw, 30px);
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.mono {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0b1630;
+  border: 2px solid var(--cy);
+  box-shadow: 0 0 0 6px rgba(34, 211, 238, 0.1);
+  color: var(--cy);
+  font-weight: 800;
+  font-size: 25px;
+  letter-spacing: 0.04em;
+}
+.idkick {
+  margin: 0;
+  color: var(--cy);
+  font-size: 13px;
+  font-weight: 600;
+}
+.idname {
+  margin: 4px 0 0;
+  font-size: clamp(24px, 2.8vw, 32px);
+  line-height: 1.1;
+  color: #fff;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.idlist {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 18px;
+  margin: 18px 0 0;
+}
+.idlist dt {
+  color: var(--mu);
+  font-size: 13px;
+  padding-top: 1px;
+}
+.idlist dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--tx);
+  font-size: 15px;
+}
+.nim {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  font-family: ui-monospace, Consolas, monospace;
+  color: #fde68a;
+}
+.idsup {
+  padding: clamp(18px, 3vw, 30px);
+  background: rgba(6, 11, 24, 0.42);
+  border-left: 1px solid #2b4677;
+}
+.idsup h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--mu);
+  font-weight: 600;
+}
+.sup {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+}
+.sup + .sup {
+  border-top: 1px solid #22385f;
+}
+.supn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  background: #0b1630;
+  border: 1px solid #2b4677;
+}
+.sup b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.3;
+  color: #fff;
+}
+.sup span {
+  display: block;
+  color: var(--mu);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.cite {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 14px clamp(18px, 3vw, 30px);
+  border-top: 1px solid #2b4677;
+  background: rgba(6, 11, 24, 0.55);
+}
+.cite p {
+  margin: 0;
+  flex: 1 1 380px;
+  color: #c5d3f0;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.cite small {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.cite button {
+  min-height: 44px;
+  flex: none;
+}
+@media (max-width: 760px) {
+  .idcard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .idsup {
+    border-left: 0;
+    border-top: 1px solid #2b4677;
+  }
+}
+@media (max-width: 480px) {
+  .idmain {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .mono {
+    width: 64px;
+    height: 64px;
+    font-size: 20px;
+  }
+  .idlist {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .idlist dd {
+    margin-bottom: 10px;
+  }
+  .cite p {
+    flex-basis: 100%;
+  }
+}
+
+/* ============================================================
+   11. FOOTER
+   ============================================================ */
+.foot {
+  padding: 28px max(3vw, 14px);
+  border-top: 1px solid var(--ln);
+  background: #080f1c;
+}
+.foot p {
+  margin: 4px 0;
+}
+</style>
+</head>
+<body>
+
+<!-- ==================================================================
+     NAVIGASI ATAS · menu menempel di atas saat halaman digulir
+     ================================================================== -->
+<nav class="topnav" aria-label="Navigasi utama">
+  <a class="brand" href="#beranda"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="8" cy="12" r="2.4" fill="#fb923c"/><circle cx="16" cy="12" r="2.4" fill="#fb923c"/><circle cx="12" cy="12" r="3" fill="#dbe6ff"/></svg>Lab CCUS</a>
+  <!-- MENU ATAS: tambah <a href="#id-section">Nama</a> di bawah ini, lalu daftarkan id-nya di array pada skrip paling bawah. -->
+  <div class="links" id="navlinks">
+    <a href="#materi">Materi</a>
+    <a href="#lab">Lab Virtual</a>
+    <a href="#hasil">Rumus &amp; Hasil</a>
+    <a href="#sdd">Proses SDD</a>
+    <a href="#inkuiri">Inkuiri</a>
+    <a href="#about">Tentang</a>
+  </div>
+</nav>
+
+<!-- ==================================================================
+     1. BERANDA · judul, ajakan, ilustrasi pembuka
+     ================================================================== -->
+<header id="beranda" class="hero">
+  <div class="wrap herogrid">
+    <div>
+      <p class="kicker">Materi ajar CCUS · SMA dan Universitas</p>
+      <h1>Dari asap menjadi beton</h1>
+      <p class="lead">Ikuti perjalanan CO₂ dari kebakaran hutan, limbah kopi, dan knalpot mobil: ditangkap, ditekan, lalu dikunci di dalam beton atau disimpan jauh di bawah tanah. Ubah angkanya sendiri dan lihat apa yang terjadi.</p>
+      <div class="btns">
+        <a class="cta" href="#lab">Mulai lab virtual</a>
+        <a class="cta ghost" href="#materi">Pelajari materinya</a>
+      </div>
+    </div>
+    <!-- Ilustrasi pembuka (SVG). Jalur pipa di <defs> dipakai bersama oleh pipa dan titik aliran. -->
+    <svg class="heroart" viewBox="0 0 520 360" role="img" aria-label="Ilustrasi alur CCUS: asap kebakaran hutan dikumpulkan tudung dan dialirkan ke menara penangkap; CO₂ dilepas lagi di menara regenerasi, ditekan kompresor, lalu sebagian dikunci di pabrik beton dan sisanya diinjeksikan lewat sumur ke batuan berpori di bawah lapisan penyegel dalam wujud superkritis">
+      <defs>
+        <clipPath id="hxClip"><rect width="520" height="360" rx="14"/></clipPath>
+        <clipPath id="hxRes"><path d="M0 290Q300 250 520 292V324Q300 290 0 322Z"/></clipPath>
+        <linearGradient id="hxSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1838"/><stop offset=".65" stop-color="#29335f"/><stop offset="1" stop-color="#4a3f62"/></linearGradient>
+        <radialGradient id="hxFire"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".55"/><stop offset=".5" stop-color="#ff6a1a" stop-opacity=".18"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="hxSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#66727f"/><stop offset=".35" stop-color="#c9d3de"/><stop offset=".62" stop-color="#a3b0be"/><stop offset="1" stop-color="#56616e"/></linearGradient>
+        <linearGradient id="hxWhite" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a7aeb8"/><stop offset=".35" stop-color="#f3f4f6"/><stop offset=".65" stop-color="#dfe3e8"/><stop offset="1" stop-color="#959ca6"/></linearGradient>
+        <linearGradient id="hxDark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#343d48"/><stop offset=".4" stop-color="#6b7684"/><stop offset="1" stop-color="#2c343e"/></linearGradient>
+        <linearGradient id="hxBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4196cf"/><stop offset="1" stop-color="#22557f"/></linearGradient>
+        <linearGradient id="hxMotor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6dbe1"/><stop offset=".5" stop-color="#9ca3af"/><stop offset="1" stop-color="#5f6670"/></linearGradient>
+        <linearGradient id="hxHood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a4b5c7"/><stop offset="1" stop-color="#55667a"/></linearGradient>
+        <linearGradient id="hxWarm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2414"/><stop offset="1" stop-color="#5e4318"/></linearGradient>
+        <radialGradient id="hxPlume"><stop offset="0" stop-color="#ddd3ff" stop-opacity=".95"/><stop offset=".45" stop-color="#8b5cf6" stop-opacity=".8"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+        <pattern id="hxPack" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke="#7d8da0" stroke-width=".6"/></pattern>
+        <pattern id="hxPores" width="7" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#2e2a24" opacity=".5"/><circle cx="5" cy="4.2" r=".7" fill="#2e2a24" opacity=".4"/><circle cx="4.6" cy="1" r=".5" fill="#efe4cc" opacity=".35"/></pattern>
+        <pattern id="hxGrit" width="9" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".6" fill="#000" opacity=".16"/><circle cx="6.5" cy="5" r=".7" fill="#fff" opacity=".09"/></pattern>
+        <path id="hxFlame" d="M0 0C-13 0 -14 -15 -8 -23C-4 -29 -6 -35 0 -42C2 -34 8 -31 10 -22C14 -13 12 0 0 0Z"/>
+        <path id="hxTree" d="M-1.6 0V-8H-9L-5.5 -22H-8L-4.2 -38H-6L0 -58L6 -38H4.2L8 -22H5.5L9 -8H1.6V0Z"/>
+        <g id="hxBlk"><rect width="14" height="7" rx=".6" fill="#b8bcc2" stroke="#868b92" stroke-width=".6"/><rect x="2.5" y="2" width="3.5" height="3" fill="#7d8389"/><rect x="8" y="2" width="3.5" height="3" fill="#7d8389"/></g>
+        <filter id="hxGlow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="hxSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
+        <mask id="hxMoon"><rect width="520" height="80" fill="#000"/><circle cx="478" cy="34" r="10" fill="#fff"/><circle cx="483" cy="30" r="9" fill="#000"/></mask>
+        <!-- jalur pipa: dipakai untuk menggambar pipa sekaligus jalur titik aliran -->
+        <path id="hxDuct" d="M63 81V66Q63 62 67 62H108Q112 62 112 66V148Q112 152 116 152H122"/>
+        <path id="hxPA" d="M63 162V66Q63 62 67 62H108Q112 62 112 66V148Q112 152 116 152H126"/>
+        <path id="hxPX" d="M141 38C141 22 150 10 170 -8"/>
+        <path id="hxRich" d="M152 174H164Q168 174 168 170V112Q168 108 172 108H182"/>
+        <path id="hxLean" d="M182 170H178V140H158V84H152"/>
+        <path id="hxCO2" d="M193 88V84Q193 80 197 80H210Q214 80 214 84V161Q214 165 218 165H224"/>
+        <path id="hxHdr" d="M240 150V144Q240 140 244 140H286"/>
+        <path id="hxBetOut" d="M286 140H310"/>
+        <path id="hxWellUp" d="M286 140V160"/>
+        <path id="hxBet" d="M286 140H344"/>
+        <path id="hxN1" d="M322 144V155"/><path id="hxN2" d="M331 144V155"/><path id="hxN3" d="M340 144V155"/>
+        <path id="hxW1" d="M286 140V276Q286 273 292 273L356 276"/>
+        <path id="hxW2" d="M286 140V280Q286 277 280 277L214 279"/>
+        <path id="hxW3" d="M286 140V290Q286 288 292 288L404 291"/>
+        <path id="hxW4" d="M286 140V294Q286 292 280 292L176 294"/>
+        <path id="hxRoll" d="M372 176.5H438"/>
+      </defs>
+      <g clip-path="url(#hxClip)">
+
+        <!-- ===== langit ===== -->
+        <rect width="520" height="190" fill="url(#hxSky)"/>
+        <g fill="#dbe6ff">
+          <circle cx="22" cy="16" r=".9" opacity=".7"/><circle cx="104" cy="10" r=".8" opacity=".6"/>
+          <circle cx="186" cy="20" r="1" opacity=".8"><animate attributeName="opacity" values=".8;.25;.8" dur="3.2s" repeatCount="indefinite"/></circle>
+          <circle cx="232" cy="44" r=".7" opacity=".55"/><circle cx="262" cy="14" r="1.1" opacity=".85"/><circle cx="300" cy="34" r=".7" opacity=".5"/>
+          <circle cx="338" cy="12" r=".9" opacity=".7"><animate attributeName="opacity" values=".7;.2;.7" dur="4.1s" begin="-1.5s" repeatCount="indefinite"/></circle>
+          <circle cx="372" cy="50" r=".8" opacity=".55"/><circle cx="410" cy="22" r="1" opacity=".75"/><circle cx="444" cy="58" r=".7" opacity=".5"/>
+          <circle cx="452" cy="12" r=".8" opacity=".65"/><circle cx="506" cy="72" r=".8" opacity=".5"/><circle cx="210" cy="60" r=".6" opacity=".45"/><circle cx="324" cy="68" r=".6" opacity=".4"/>
+        </g>
+        <circle cx="478" cy="34" r="18" fill="#eef2f7" opacity=".06"/>
+        <rect width="520" height="80" fill="#eef2f7" mask="url(#hxMoon)"/>
+        <path d="M0 164C50 150 90 158 140 152C190 146 230 156 280 148C330 140 380 150 430 144C470 140 500 148 520 146V186H0Z" fill="#222c50" opacity=".85"/>
+        <path d="M0 172C30 166 60 168 92 171C130 174 160 160 200 163C240 166 262 158 300 160C340 162 360 154 400 158C440 162 470 152 520 160V186H0Z" fill="#18213f"/>
+        <ellipse cx="60" cy="146" rx="78" ry="60" fill="url(#hxFire)"><animate attributeName="opacity" values=".85;1;.8;.95;.85" dur="1.6s" repeatCount="indefinite"/></ellipse>
+
+        <!-- ===== lapisan tanah (potongan) ===== -->
+        <rect y="186" width="520" height="174" fill="#2e3139"/>
+        <path d="M0 186H520V207Q260 199 0 206Z" fill="#6e5440"/>
+        <path d="M0 206Q260 199 520 207V240Q280 222 0 238Z" fill="#9a8462"/>
+        <path d="M0 238Q280 222 520 240V274Q300 232 0 272Z" fill="#82705a"/>
+        <rect y="186" width="520" height="90" fill="url(#hxGrit)"/>
+        <path d="M0 272Q300 232 520 274V292Q300 250 0 290Z" fill="#4a4e57"/>
+        <path d="M0 278Q300 238 520 280M0 284Q300 244 520 286" fill="none" stroke="#3a3e46" stroke-width=".8"/>
+        <path d="M0 290Q300 250 520 292V324Q300 290 0 322Z" fill="#8b7b63"/>
+        <path d="M0 290Q300 250 520 292V324Q300 290 0 322Z" fill="url(#hxPores)"/>
+        <path d="M40 342l14-6 10 8M180 352l12-8 14 4M404 346l10 6 16-5M470 332l8 7" fill="none" stroke="#24272e" stroke-width="1"/>
+        <g clip-path="url(#hxRes)">
+          <ellipse cx="292" cy="282" rx="128" ry="24" fill="url(#hxPlume)"><animate attributeName="opacity" values=".8;1;.8" dur="4s" repeatCount="indefinite"/></ellipse>
+        </g>
+        <g fill="#ede9fe">
+          <circle cx="240" cy="285" r="1.1"><animate attributeName="opacity" values=".9;.2;.9" dur="2.6s" repeatCount="indefinite"/></circle>
+          <circle cx="264" cy="281" r="1"><animate attributeName="opacity" values=".3;.9;.3" dur="3.1s" repeatCount="indefinite"/></circle>
+          <circle cx="312" cy="279" r="1.2"><animate attributeName="opacity" values=".9;.3;.9" dur="2.9s" begin="-1s" repeatCount="indefinite"/></circle>
+          <circle cx="336" cy="285" r="1"><animate attributeName="opacity" values=".4;1;.4" dur="3.4s" repeatCount="indefinite"/></circle>
+          <circle cx="362" cy="289" r="1"><animate attributeName="opacity" values=".8;.2;.8" dur="2.4s" begin="-.6s" repeatCount="indefinite"/></circle>
+          <circle cx="302" cy="295" r="1.1"><animate attributeName="opacity" values=".3;.9;.3" dur="2.7s" begin="-1.3s" repeatCount="indefinite"/></circle>
+          <circle cx="226" cy="292" r=".9"><animate attributeName="opacity" values=".7;.2;.7" dur="3.6s" repeatCount="indefinite"/></circle>
+        </g>
+
+        <!-- permukaan: rumput, tanah terbakar, lantai beton area pabrik -->
+        <rect y="182.5" width="520" height="5.5" fill="#4a6a2f"/>
+        <rect y="182.5" width="114" height="5.5" fill="#3b342a"/>
+        <rect x="116" y="182" width="396" height="4.5" fill="#8f9193"/>
+        <path d="M116 186.5H512" stroke="#64676c" stroke-width=".8"/>
+        <ellipse cx="60" cy="186" rx="52" ry="8" fill="url(#hxFire)"/>
+        <g fill="#fb923c">
+          <circle cx="20" cy="185" r=".9"><animate attributeName="opacity" values="1;.2;1" dur="1.3s" repeatCount="indefinite"/></circle>
+          <circle cx="44" cy="186" r=".8"><animate attributeName="opacity" values=".3;1;.3" dur="1.1s" repeatCount="indefinite"/></circle>
+          <circle cx="92" cy="185" r=".9"><animate attributeName="opacity" values="1;.3;1" dur="1.7s" repeatCount="indefinite"/></circle>
+          <circle cx="108" cy="186" r=".7"><animate attributeName="opacity" values=".2;.9;.2" dur="1.4s" repeatCount="indefinite"/></circle>
+        </g>
+
+        <!-- ===== SUMBER: kebakaran hutan ===== -->
+        <g fill="#1d1815">
+          <use href="#hxTree" transform="translate(16 186) scale(.72)"/><use href="#hxTree" transform="translate(50 186) scale(.8)"/><use href="#hxTree" transform="translate(88 186) scale(.7)"/>
+        </g>
+        <g fill="#7c8494" filter="url(#hxSoft)">
+          <circle r="6"><animate attributeName="cy" values="166;106" dur="3s" repeatCount="indefinite"/><animate attributeName="cx" values="50;60" dur="3s" repeatCount="indefinite"/><animate attributeName="r" values="5;11" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;.15" dur="3s" repeatCount="indefinite"/></circle>
+          <circle r="6"><animate attributeName="cy" values="166;106" dur="3s" begin="-.6s" repeatCount="indefinite"/><animate attributeName="cx" values="72;65" dur="3s" begin="-.6s" repeatCount="indefinite"/><animate attributeName="r" values="5;11" dur="3s" begin="-.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;.15" dur="3s" begin="-.6s" repeatCount="indefinite"/></circle>
+          <circle r="6"><animate attributeName="cy" values="166;106" dur="3s" begin="-1.2s" repeatCount="indefinite"/><animate attributeName="cx" values="40;56" dur="3s" begin="-1.2s" repeatCount="indefinite"/><animate attributeName="r" values="5;11" dur="3s" begin="-1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;.15" dur="3s" begin="-1.2s" repeatCount="indefinite"/></circle>
+          <circle r="6"><animate attributeName="cy" values="166;106" dur="3s" begin="-1.8s" repeatCount="indefinite"/><animate attributeName="cx" values="84;69" dur="3s" begin="-1.8s" repeatCount="indefinite"/><animate attributeName="r" values="5;11" dur="3s" begin="-1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;.15" dur="3s" begin="-1.8s" repeatCount="indefinite"/></circle>
+          <circle r="6"><animate attributeName="cy" values="166;106" dur="3s" begin="-2.4s" repeatCount="indefinite"/><animate attributeName="cx" values="60;62" dur="3s" begin="-2.4s" repeatCount="indefinite"/><animate attributeName="r" values="5;11" dur="3s" begin="-2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;.15" dur="3s" begin="-2.4s" repeatCount="indefinite"/></circle>
+          <circle r="6" fill="#565c66"><animate attributeName="cy" values="150;48" dur="5s" begin="-1s" repeatCount="indefinite"/><animate attributeName="cx" values="26;6" dur="5s" begin="-1s" repeatCount="indefinite"/><animate attributeName="r" values="5;14" dur="5s" begin="-1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.32;0" dur="5s" begin="-1s" repeatCount="indefinite"/></circle>
+          <circle r="6" fill="#565c66"><animate attributeName="cy" values="150;48" dur="5s" begin="-3.5s" repeatCount="indefinite"/><animate attributeName="cx" values="100;114" dur="5s" begin="-3.5s" repeatCount="indefinite"/><animate attributeName="r" values="5;14" dur="5s" begin="-3.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.28;0" dur="5s" begin="-3.5s" repeatCount="indefinite"/></circle>
+        </g>
+        <g transform="translate(36 186) scale(.5)"><g><animateTransform attributeName="transform" type="scale" values="1 1;.9 1.12;1.06 .94;1 1" dur="1.2s" repeatCount="indefinite"/><use href="#hxFlame" fill="#f97316"/><use href="#hxFlame" fill="#fdba74" transform="scale(.66)"/><use href="#hxFlame" fill="#fef3c7" transform="scale(.34)"/></g></g>
+        <g transform="translate(46 186) scale(.82)"><g><animateTransform attributeName="transform" type="scale" values="1 1;.94 1.08;1.05 .93;.97 1.05;1 1" dur="1.05s" repeatCount="indefinite"/><use href="#hxFlame" fill="#f97316"/><use href="#hxFlame" fill="#fdba74" transform="scale(.66)"/><use href="#hxFlame" fill="#fef3c7" transform="scale(.34)"/></g></g>
+        <g transform="translate(62 186) scale(1.15)"><g><animateTransform attributeName="transform" type="scale" values="1 1;.92 1.1;1.05 .94;.97 1.06;1 1" dur=".9s" repeatCount="indefinite"/><use href="#hxFlame" fill="#f97316"/><use href="#hxFlame" fill="#fdba74" transform="scale(.66)"/><use href="#hxFlame" fill="#fef3c7" transform="scale(.34)"/></g></g>
+        <g transform="translate(84 186) scale(.7)"><g><animateTransform attributeName="transform" type="scale" values="1 1;1.06 .92;.93 1.1;1 1" dur=".8s" repeatCount="indefinite"/><use href="#hxFlame" fill="#f97316"/><use href="#hxFlame" fill="#fdba74" transform="scale(.66)"/><use href="#hxFlame" fill="#fef3c7" transform="scale(.34)"/></g></g>
+        <g fill="#0d0a08">
+          <use href="#hxTree" transform="translate(28 186)"/><use href="#hxTree" transform="translate(74 186) scale(.88)"/><use href="#hxTree" transform="translate(102 186) scale(.62)"/>
+        </g>
+        <g fill="#fdba74">
+          <circle cx="24" cy="160" r=".8"><animate attributeName="opacity" values="1;.1;1" dur=".9s" repeatCount="indefinite"/></circle>
+          <circle cx="33" cy="146" r=".7"><animate attributeName="opacity" values=".2;1;.2" dur="1.2s" repeatCount="indefinite"/></circle>
+          <circle cx="79" cy="152" r=".8"><animate attributeName="opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle>
+        </g>
+        <g fill="#fde68a">
+          <circle r=".9"><animateMotion dur="2.2s" repeatCount="indefinite" path="M58 150C54 130 66 118 60 104"/><animate attributeName="opacity" values="1;0" dur="2.2s" repeatCount="indefinite"/></circle>
+          <circle r=".8"><animateMotion dur="2.6s" begin="-1s" repeatCount="indefinite" path="M70 156C78 138 66 124 72 106"/><animate attributeName="opacity" values="1;0" dur="2.6s" begin="-1s" repeatCount="indefinite"/></circle>
+          <circle r=".8"><animateMotion dur="2s" begin="-.4s" repeatCount="indefinite" path="M46 160C40 140 52 130 48 112"/><animate attributeName="opacity" values="1;0" dur="2s" begin="-.4s" repeatCount="indefinite"/></circle>
+        </g>
+        <!-- tudung pengumpul asap (model konseptual) -->
+        <path d="M26 104L23 186M100 104L103 186" stroke="#3d4a59" stroke-width="1.6"/>
+        <ellipse cx="63" cy="105" rx="40" ry="3" fill="#000" opacity=".25"/>
+        <path d="M21 104L56 89H70L105 104Z" fill="url(#hxHood)" stroke="#33404e" stroke-width="1"/>
+        <path d="M38.5 96.6L40 104M87.5 96.6L86 104M56 89L58 104M70 89L68 104" stroke="#4d5d6f" stroke-width=".6"/>
+        <path d="M19 104.2H107" stroke="#33404e" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="57" y="81" width="12" height="9" fill="url(#hxDark)"/>
+        <g fill="none" stroke-linejoin="round">
+          <use href="#hxDuct" stroke="#2c3744" stroke-width="9.5"/>
+          <use href="#hxDuct" stroke="#7f93a8" stroke-width="7"/>
+          <use href="#hxDuct" stroke="#c6d3e0" stroke-width="1.3" opacity=".55" transform="translate(-1.6 -1.6)"/>
+        </g>
+        <g fill="#2c3744"><rect x="55.5" y="79.5" width="15" height="2.5" rx="1"/><rect x="57.5" y="71" width="11" height="2.2"/><rect x="89" y="56.5" width="2.2" height="11"/><rect x="106.5" y="92" width="11" height="2.2"/><rect x="118" y="146.5" width="2.2" height="11"/></g>
+        <!-- blower -->
+        <rect x="97" y="115" width="6.5" height="9" rx="1.2" fill="url(#hxMotor)" stroke="#4b5563" stroke-width=".6"/>
+        <circle cx="112" cy="120" r="8.5" fill="#56677a" stroke="#2c3744" stroke-width="1.2"/>
+        <circle cx="112" cy="120" r="6" fill="#1b2633"/>
+        <g><path d="M112 120V114.6M112 120L116.7 122.7M112 120L107.3 122.7" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0 112 120" to="360 112 120" dur="1s" repeatCount="indefinite"/></g>
+        <circle cx="112" cy="120" r="1.3" fill="#e5e7eb"/>
+
+        <!-- ===== TANGKAP: absorber + regenerator ===== -->
+        <g fill="none">
+          <use href="#hxRich" stroke="#25302e" stroke-width="3.6"/><use href="#hxLean" stroke="#25302e" stroke-width="3.6"/>
+          <use href="#hxRich" stroke="#5fa58f" stroke-width="2.2"/><use href="#hxLean" stroke="#86a8a2" stroke-width="2.2"/>
+        </g>
+        <!-- absorber -->
+        <rect x="118" y="178" width="38" height="8" rx="1" fill="#7b8088"/>
+        <rect x="137" y="40" width="8" height="27" fill="url(#hxDark)"/>
+        <rect x="135.5" y="38" width="11" height="3" rx="1" fill="#2c343e"/>
+        <rect x="135.8" y="52" width="10.4" height="1.6" fill="#2c343e"/>
+        <path d="M122 76C122 62 152 62 152 76Z" fill="url(#hxSteel)"/>
+        <rect x="122" y="74" width="30" height="106" fill="url(#hxSteel)"/>
+        <path d="M120 80H154M122 96H152M122 150H152M122 172H152" stroke="#3d4652" stroke-width="1.4"/>
+        <rect x="127" y="84" width="16" height="86" rx="2" fill="#132131" stroke="#2c3542" stroke-width="1.2"/>
+        <path d="M129 89H141M131 89V91M135 89V91M139 89V91" stroke="#9fb1c4" stroke-width="1.1"/>
+        <rect x="128" y="96" width="14" height="20" fill="url(#hxPack)"/><rect x="128" y="96" width="14" height="20" fill="#34d399" opacity=".16"/>
+        <rect x="128" y="122" width="14" height="22" fill="url(#hxPack)"/><rect x="128" y="122" width="14" height="22" fill="#34d399" opacity=".16"/>
+        <path d="M128 161Q131 159.5 134 161T140 161T142 161V169H128Z" fill="#34d399" opacity=".6"/>
+        <g fill="#6ee7b7">
+          <circle cx="131" r=".9"><animate attributeName="cy" values="92;160" dur="1.7s" repeatCount="indefinite"/></circle>
+          <circle cx="135" r=".9"><animate attributeName="cy" values="92;160" dur="1.7s" begin="-.6s" repeatCount="indefinite"/></circle>
+          <circle cx="139" r=".9"><animate attributeName="cy" values="92;160" dur="1.7s" begin="-1.1s" repeatCount="indefinite"/></circle>
+          <circle cx="133" r=".8"><animate attributeName="cy" values="92;160" dur="1.7s" begin="-1.45s" repeatCount="indefinite"/></circle>
+        </g>
+        <g fill="#bfe9ff">
+          <circle cx="133"><animate attributeName="cy" values="155;88" dur="2.5s" repeatCount="indefinite"/><animate attributeName="r" values="1.9;.7" dur="2.5s" repeatCount="indefinite"/></circle>
+          <circle cx="137.5"><animate attributeName="cy" values="155;88" dur="2.5s" begin="-.8s" repeatCount="indefinite"/><animate attributeName="r" values="1.9;.7" dur="2.5s" begin="-.8s" repeatCount="indefinite"/></circle>
+          <circle cx="130.5"><animate attributeName="cy" values="155;88" dur="2.5s" begin="-1.6s" repeatCount="indefinite"/><animate attributeName="r" values="1.9;.7" dur="2.5s" begin="-1.6s" repeatCount="indefinite"/></circle>
+          <circle cx="140"><animate attributeName="cy" values="155;88" dur="2.5s" begin="-2.1s" repeatCount="indefinite"/><animate attributeName="r" values="1.9;.7" dur="2.5s" begin="-2.1s" repeatCount="indefinite"/></circle>
+        </g>
+        <g stroke="#2c343e" stroke-width=".9"><path d="M146 78V178M150 78V178"/><path d="M146 83H150M146 88H150M146 93H150M146 98H150M146 103H150M146 108H150M146 113H150M146 118H150M146 123H150M146 128H150M146 133H150M146 138H150M146 143H150M146 148H150M146 153H150M146 158H150M146 163H150M146 168H150M146 173H150" stroke-width=".7"/></g>
+        <!-- pompa & penukar panas pelarut -->
+        <rect x="156" y="177" width="8" height="3" fill="#3b434d"/>
+        <circle cx="160" cy="174" r="3.6" fill="#4a5666" stroke="#22292f" stroke-width="1"/><circle cx="160" cy="174" r="1.2" fill="#9aa6b4"/>
+        <rect x="162" y="131" width="12" height="18" rx="2" fill="url(#hxDark)" stroke="#22292f" stroke-width="1"/>
+        <path d="M165 133V147M168 133V147M171 133V147" stroke="#9aa6b4" stroke-width=".6"/>
+        <!-- regenerator (stripper) -->
+        <rect x="178" y="178" width="30" height="8" rx="1" fill="#7b8088"/>
+        <rect x="191" y="86.5" width="4" height="7" fill="url(#hxDark)"/>
+        <path d="M182 102C182 90 204 90 204 102Z" fill="url(#hxSteel)"/>
+        <rect x="182" y="100" width="22" height="80" fill="url(#hxSteel)"/>
+        <path d="M182 104H204M182 172H204" stroke="#3d4652" stroke-width="1.4"/>
+        <rect x="186" y="108" width="14" height="58" rx="2" fill="#132131" stroke="#2c3542" stroke-width="1.2"/>
+        <rect x="187" y="114" width="12" height="18" fill="url(#hxPack)"/><rect x="187" y="114" width="12" height="18" fill="#34d399" opacity=".12"/>
+        <path d="M187 153Q190 151.5 193 153T199 153V165H187Z" fill="#99f6e4" opacity=".35"/>
+        <ellipse cx="193" cy="164" rx="7" ry="3" fill="#fb923c" opacity=".35" filter="url(#hxSoft)"><animate attributeName="opacity" values=".25;.5;.25" dur="1.4s" repeatCount="indefinite"/></ellipse>
+        <path d="M188 161.5q1.5-3 3 0t3 0t3 0t3 0" fill="none" stroke="#fb923c" stroke-width="1.2"/>
+        <g fill="#34d399">
+          <circle cx="190"><animate attributeName="cy" values="152;110" dur="1.8s" repeatCount="indefinite"/><animate attributeName="r" values=".7;1.6" dur="1.8s" repeatCount="indefinite"/></circle>
+          <circle cx="194"><animate attributeName="cy" values="152;110" dur="1.8s" begin="-.6s" repeatCount="indefinite"/><animate attributeName="r" values=".7;1.6" dur="1.8s" begin="-.6s" repeatCount="indefinite"/></circle>
+          <circle cx="197"><animate attributeName="cy" values="152;110" dur="1.8s" begin="-1.2s" repeatCount="indefinite"/><animate attributeName="r" values=".7;1.6" dur="1.8s" begin="-1.2s" repeatCount="indefinite"/></circle>
+        </g>
+
+        <!-- ===== pipa CO₂ utama: semua garis luar dulu, lalu badan pipa (sambungan T tidak bergaris) ===== -->
+        <g fill="none" stroke-linejoin="round">
+          <use href="#hxCO2" stroke="#323b46" stroke-width="7"/><use href="#hxHdr" stroke="#323b46" stroke-width="7"/><use href="#hxBetOut" stroke="#323b46" stroke-width="7"/><use href="#hxWellUp" stroke="#323b46" stroke-width="7"/>
+          <use href="#hxCO2" stroke="#97a4b3" stroke-width="5"/><use href="#hxHdr" stroke="#97a4b3" stroke-width="5"/><use href="#hxBetOut" stroke="#97a4b3" stroke-width="5"/><use href="#hxWellUp" stroke="#97a4b3" stroke-width="5"/>
+          <g stroke="#dbe3eb" stroke-width="1.1" opacity=".55" transform="translate(-1.1 -1.1)"><use href="#hxCO2"/><use href="#hxHdr"/><use href="#hxBetOut"/></g>
+        </g>
+        <g fill="#323b46"><rect x="202.5" y="75.5" width="2" height="9"/><rect x="209.5" y="119" width="9" height="2"/><rect x="261" y="135.5" width="2" height="9"/></g>
+        <circle cx="286" cy="140" r="4.4" fill="#22d3ee" stroke="#0e7490" stroke-width="1"/>
+        <rect x="294" y="136" width="6" height="8" rx="1" fill="#4a5666" stroke="#22292f" stroke-width=".6"/>
+        <path d="M297 136V131" stroke="#22292f" stroke-width="1"/>
+        <ellipse cx="297" cy="130.5" rx="4" ry="1.4" fill="none" stroke="#facc15" stroke-width="1.3"/>
+
+        <!-- ===== TEKAN: kompresor ===== -->
+        <rect x="218" y="180" width="56" height="6" rx="1" fill="#555e69"/>
+        <rect x="221" y="160" width="3" height="10" fill="#323b46"/>
+        <rect x="235" y="146" width="10" height="2.6" fill="#323b46"/>
+        <rect x="224" y="150" width="26" height="30" rx="3" fill="url(#hxBlue)" stroke="#1d4466" stroke-width="1"/>
+        <path d="M239 154V176M242 154V176M245 154V176" stroke="#1d4466" stroke-width=".8" opacity=".75"/>
+        <circle cx="231" cy="160" r="4" fill="#f1f5f9" stroke="#1f2937" stroke-width=".9"/>
+        <line x1="231" y1="160" x2="231" y2="157" stroke="#dc2626" stroke-width=".9"><animateTransform attributeName="transform" type="rotate" values="-50 231 160;45 231 160;-50 231 160" dur="4s" repeatCount="indefinite"/></line>
+        <rect x="227" y="169" width="8" height="5" rx=".6" fill="#163a5a"/>
+        <rect x="250" y="161" width="4" height="8" fill="#f59e0b"/>
+        <rect x="254" y="156" width="18" height="20" rx="4" fill="url(#hxMotor)" stroke="#4b5563" stroke-width=".8"/>
+        <path d="M258 157V175M261 157V175M264 157V175M267 157V175" stroke="#6b7280" stroke-width=".7"/>
+        <rect x="271" y="158" width="3" height="16" rx="1" fill="#374151"/>
+
+        <!-- ===== kepala sumur injeksi + casing ===== -->
+        <rect x="274" y="184" width="24" height="3" fill="#8d8f91"/>
+        <path d="M286 187V300" stroke="#d8d2c6" stroke-opacity=".35" stroke-width="10"/>
+        <path d="M286 187V300" stroke="#5d6875" stroke-width="5"/>
+        <path d="M286 187V300" stroke="#262c35" stroke-width="1.8"/>
+        <path d="M283 278h-4M289 278h4M283 284h-4M289 284h4M283 290h-4M289 290h4M283 296h-4M289 296h4" stroke="#ddd6fe" stroke-width="1" stroke-linecap="round"/>
+        <rect x="282.5" y="299" width="7" height="3" rx="1" fill="#3b424c"/>
+        <rect x="279" y="180" width="14" height="4" fill="#4a5666"/>
+        <rect x="281" y="172" width="10" height="8" rx="1" fill="#c0392b"/>
+        <path d="M281 176H279M291 176H293" stroke="#9ca3af" stroke-width="1"/>
+        <ellipse cx="277.6" cy="176" rx="1.4" ry="4" fill="none" stroke="#d1d5db" stroke-width="1.2"/><ellipse cx="294.4" cy="176" rx="1.4" ry="4" fill="none" stroke="#d1d5db" stroke-width="1.2"/>
+        <rect x="282.5" y="164" width="7" height="8" fill="#a33025"/>
+        <circle cx="292.5" cy="167" r="2" fill="#f1f5f9" stroke="#1f2937" stroke-width=".6"/>
+        <rect x="280" y="160" width="12" height="4" rx="1" fill="#4a5666"/>
+
+        <!-- ===== BETON: pabrik, silo, produk ===== -->
+        <rect x="308" y="114" width="70" height="72" fill="#d6d3cc"/>
+        <rect x="308" y="114" width="70" height="4" fill="#bdb8af"/>
+        <path d="M308 114V102L331.3 114ZM331.3 114V102L354.7 114ZM354.7 114V102L378 114Z" fill="#6b7280" stroke="#4b5563" stroke-width=".6" stroke-linejoin="round"/>
+        <path d="M309.2 103.5V113M332.5 103.5V113M355.9 103.5V113" stroke="#9fd8f0" stroke-width="1.5" opacity=".85"/>
+        <g fill="#fde68a" stroke="#8b8579" stroke-width=".7"><rect x="314" y="122" width="10" height="8"/><rect x="330" y="122" width="10" height="8"/><rect x="346" y="122" width="10" height="8"/><rect x="362" y="122" width="10" height="8"/></g>
+        <path d="M319 122V130M335 122V130M351 122V130M367 122V130" stroke="#8b8579" stroke-width=".6"/>
+        <rect x="306.5" y="135" width="3" height="10" fill="#323b46"/>
+        <!-- ruang curing CO₂ (dipotong agar terlihat dalamnya) -->
+        <rect x="312" y="136" width="38" height="42" rx="2" fill="url(#hxWarm)" stroke="#8b8579" stroke-width="1.2"/>
+        <path d="M310 141H346" stroke="#9aa6b4" stroke-width="2.2"/>
+        <path d="M322 141V144.5M331 141V144.5M340 141V144.5" stroke="#9aa6b4" stroke-width="1.6"/>
+        <path d="M314 161H348M314 175H348" stroke="#8a6a3a" stroke-width="1.2"/>
+        <g stroke="#facc15" stroke-width=".7" fill="#b8bcc2">
+          <rect x="316" y="156" width="7" height="5"><animate attributeName="stroke-opacity" values=".2;1;.2" dur="2s" repeatCount="indefinite"/></rect>
+          <rect x="325" y="156" width="7" height="5"><animate attributeName="stroke-opacity" values=".2;1;.2" dur="2s" begin="-.5s" repeatCount="indefinite"/></rect>
+          <rect x="334" y="156" width="7" height="5"><animate attributeName="stroke-opacity" values=".2;1;.2" dur="2s" begin="-1s" repeatCount="indefinite"/></rect>
+          <rect x="342" y="156" width="5" height="5"><animate attributeName="stroke-opacity" values=".2;1;.2" dur="2s" begin="-1.5s" repeatCount="indefinite"/></rect>
+          <rect x="316" y="170" width="7" height="5" stroke-opacity=".5"/><rect x="325" y="170" width="7" height="5" stroke-opacity=".5"/><rect x="334" y="170" width="7" height="5" stroke-opacity=".5"/><rect x="342" y="170" width="5" height="5" stroke-opacity=".5"/>
+        </g>
+        <rect x="356" y="154" width="16" height="32" fill="#3f4652"/>
+        <path d="M356 157H372M356 160H372M356 163H372M356 166H372M356 169H372M356 172H372" stroke="#2b3038" stroke-width=".7"/>
+        <rect x="356" y="174" width="16" height="12" fill="#f59e0b" opacity=".55"/>
+        <!-- silo semen & pasir -->
+        <g stroke="#4a5666" stroke-width="1.6"><path d="M389 166V186M405 166V186M415 166V186M431 166V186"/></g>
+        <path d="M389 172L405 182M405 172L389 182M415 172L431 182M431 172L415 182" stroke="#4a5666" stroke-width=".7"/>
+        <path d="M386 160L397 173L408 160ZM412 160L423 173L434 160Z" fill="url(#hxWhite)" stroke="#9aa1aa" stroke-width=".6"/>
+        <rect x="386" y="92" width="22" height="68" fill="url(#hxWhite)"/><rect x="412" y="92" width="22" height="68" fill="url(#hxWhite)"/>
+        <path d="M386 93C386 84 408 84 408 93ZM412 93C412 84 434 84 434 93Z" fill="url(#hxWhite)"/>
+        <path d="M386 108H408M386 140H408M412 108H434M412 140H434" stroke="#b4bac2" stroke-width=".8"/>
+        <path d="M384 86H436" stroke="#6b7280" stroke-width=".8"/>
+        <path d="M385 86V83M397 86V83M409 86V83M411 86V83M423 86V83M435 86V83M385 83H409M411 83H435" stroke="#6b7280" stroke-width=".6"/>
+        <rect x="386" y="117" width="22" height="9" fill="#4b5563" opacity=".9"/><rect x="412" y="117" width="22" height="9" fill="#4b5563" opacity=".9"/>
+        <g font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="6.8" font-weight="600" fill="#f3f4f6" text-anchor="middle"><text x="397" y="123.6">semen</text><text x="423" y="123.6">pasir</text></g>
+        <g stroke="#5f6670" stroke-width=".6"><path d="M430 90V116M433 90V116M430 127V166M433 127V166"/><path d="M430 96H433M430 102H433M430 108H433M430 114H433M430 130H433M430 136H433M430 142H433M430 148H433M430 154H433M430 160H433M430 165H433"/></g>
+        <path d="M397 173V176H423V173" fill="none" stroke="#4b5563" stroke-width="2.4"/>
+        <path d="M397 176L378 117" stroke="#3a414b" stroke-width="3.6"/>
+        <path d="M397 176L378 117" stroke="#9ca3af" stroke-width="1.3" stroke-dasharray="1.6 1.6"/>
+        <!-- konveyor produk & tumpukan blok beton -->
+        <path d="M372 181H446" stroke="#4b5563" stroke-width="1.6"/>
+        <g fill="#9ca3af"><circle cx="376" cy="183.2" r="1.3"/><circle cx="384" cy="183.2" r="1.3"/><circle cx="392" cy="183.2" r="1.3"/><circle cx="400" cy="183.2" r="1.3"/><circle cx="408" cy="183.2" r="1.3"/><circle cx="416" cy="183.2" r="1.3"/><circle cx="424" cy="183.2" r="1.3"/><circle cx="432" cy="183.2" r="1.3"/><circle cx="440" cy="183.2" r="1.3"/></g>
+        <rect x="446" y="182" width="60" height="4" fill="#7a5a3c"/>
+        <path d="M452 182V186M466 182V186M480 182V186M494 182V186" stroke="#5a3f28" stroke-width=".8"/>
+        <use href="#hxBlk" x="448" y="175"/><use href="#hxBlk" x="463" y="175"/><use href="#hxBlk" x="478" y="175"/><use href="#hxBlk" x="493" y="175"/>
+        <use href="#hxBlk" x="455.5" y="168"/><use href="#hxBlk" x="470.5" y="168"/><use href="#hxBlk" x="485.5" y="168"/>
+        <use href="#hxBlk" x="463" y="161"/><use href="#hxBlk" x="478" y="161"/>
+
+        <!-- asap tipis dari cerobong absorber -->
+        <g fill="#cbd5e1" filter="url(#hxSoft)">
+          <circle r="4"><animateMotion dur="3.6s" repeatCount="indefinite" path="M141 36C141 20 152 8 172 -10"/><animate attributeName="r" values="3;10" dur="3.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".22;0" dur="3.6s" repeatCount="indefinite"/></circle>
+          <circle r="4"><animateMotion dur="3.6s" begin="-1.8s" repeatCount="indefinite" path="M141 36C141 20 152 8 172 -10"/><animate attributeName="r" values="3;10" dur="3.6s" begin="-1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".22;0" dur="3.6s" begin="-1.8s" repeatCount="indefinite"/></circle>
+        </g>
+
+        <!-- ===== titik aliran: warna mengikuti legenda lab ===== -->
+        <g class="flow" filter="url(#hxGlow)">
+          <g fill="#7dd3fc">
+            <circle r="2.3"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#hxPA"/></animateMotion><animate attributeName="opacity" values="0;1;1" keyTimes="0;.1;1" dur="6s" repeatCount="indefinite"/></circle>
+            <circle r="2.3"><animateMotion dur="6s" begin="-1.2s" repeatCount="indefinite"><mpath href="#hxPA"/></animateMotion><animate attributeName="opacity" values="0;1;1" keyTimes="0;.1;1" dur="6s" begin="-1.2s" repeatCount="indefinite"/></circle>
+            <circle r="2.3"><animateMotion dur="6s" begin="-2.4s" repeatCount="indefinite"><mpath href="#hxPA"/></animateMotion><animate attributeName="opacity" values="0;1;1" keyTimes="0;.1;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/></circle>
+            <circle r="2.3"><animateMotion dur="6s" begin="-3.6s" repeatCount="indefinite"><mpath href="#hxPA"/></animateMotion><animate attributeName="opacity" values="0;1;1" keyTimes="0;.1;1" dur="6s" begin="-3.6s" repeatCount="indefinite"/></circle>
+            <circle r="2.3"><animateMotion dur="6s" begin="-4.8s" repeatCount="indefinite"><mpath href="#hxPA"/></animateMotion><animate attributeName="opacity" values="0;1;1" keyTimes="0;.1;1" dur="6s" begin="-4.8s" repeatCount="indefinite"/></circle>
+          </g>
+          <g fill="#fb923c">
+            <circle r="2.2"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#hxPX"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.4;1" dur="2.4s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="2.4s" begin="-.8s" repeatCount="indefinite"><mpath href="#hxPX"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.4;1" dur="2.4s" begin="-.8s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite"><mpath href="#hxPX"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.4;1" dur="2.4s" begin="-1.6s" repeatCount="indefinite"/></circle>
+          </g>
+          <g fill="#34d399">
+            <circle r="1.6"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#hxRich"/></animateMotion></circle>
+            <circle r="1.6"><animateMotion dur="3s" begin="-1s" repeatCount="indefinite"><mpath href="#hxRich"/></animateMotion></circle>
+            <circle r="1.6"><animateMotion dur="3s" begin="-2s" repeatCount="indefinite"><mpath href="#hxRich"/></animateMotion></circle>
+            <circle r="2.3"><animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#hxCO2"/></animateMotion></circle>
+            <circle r="2.3"><animateMotion dur="3.4s" begin="-1.13s" repeatCount="indefinite"><mpath href="#hxCO2"/></animateMotion></circle>
+            <circle r="2.3"><animateMotion dur="3.4s" begin="-2.26s" repeatCount="indefinite"><mpath href="#hxCO2"/></animateMotion></circle>
+            <circle r="2.3"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#hxHdr"/></animateMotion></circle>
+            <circle r="2.3"><animateMotion dur="1.6s" begin="-.8s" repeatCount="indefinite"><mpath href="#hxHdr"/></animateMotion></circle>
+          </g>
+          <g fill="#a7f3d0" opacity=".6">
+            <circle r="1.3"><animateMotion dur="3.6s" repeatCount="indefinite"><mpath href="#hxLean"/></animateMotion></circle>
+            <circle r="1.3"><animateMotion dur="3.6s" begin="-1.2s" repeatCount="indefinite"><mpath href="#hxLean"/></animateMotion></circle>
+            <circle r="1.3"><animateMotion dur="3.6s" begin="-2.4s" repeatCount="indefinite"><mpath href="#hxLean"/></animateMotion></circle>
+          </g>
+          <g fill="#facc15">
+            <circle r="2.2"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#hxBet"/></animateMotion></circle>
+            <circle r="2.2"><animateMotion dur="1.7s" begin="-.85s" repeatCount="indefinite"><mpath href="#hxBet"/></animateMotion></circle>
+            <circle r="1.4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#hxN1"/></animateMotion><animate attributeName="opacity" values="1;0" dur="1.2s" repeatCount="indefinite"/></circle>
+            <circle r="1.4"><animateMotion dur="1.2s" begin="-.4s" repeatCount="indefinite"><mpath href="#hxN2"/></animateMotion><animate attributeName="opacity" values="1;0" dur="1.2s" begin="-.4s" repeatCount="indefinite"/></circle>
+            <circle r="1.4"><animateMotion dur="1.2s" begin="-.8s" repeatCount="indefinite"><mpath href="#hxN3"/></animateMotion><animate attributeName="opacity" values="1;0" dur="1.2s" begin="-.8s" repeatCount="indefinite"/></circle>
+          </g>
+          <g fill="#a78bfa">
+            <circle r="2.2"><animateMotion dur="5.4s" repeatCount="indefinite"><mpath href="#hxW1"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="5.4s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="5.4s" begin="-2.7s" repeatCount="indefinite"><mpath href="#hxW1"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="5.4s" begin="-2.7s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="5.5s" begin="-1.3s" repeatCount="indefinite"><mpath href="#hxW2"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="5.5s" begin="-1.3s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="5.5s" begin="-4.05s" repeatCount="indefinite"><mpath href="#hxW2"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="5.5s" begin="-4.05s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="6.8s" begin="-.7s" repeatCount="indefinite"><mpath href="#hxW3"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="6.8s" begin="-.7s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="6.8s" begin="-4.1s" repeatCount="indefinite"><mpath href="#hxW3"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="6.8s" begin="-4.1s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="6.8s" begin="-2.3s" repeatCount="indefinite"><mpath href="#hxW4"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="6.8s" begin="-2.3s" repeatCount="indefinite"/></circle>
+            <circle r="2.2"><animateMotion dur="6.8s" begin="-5.7s" repeatCount="indefinite"><mpath href="#hxW4"/></animateMotion><animate attributeName="opacity" values="1;1;0" keyTimes="0;.88;1" dur="6.8s" begin="-5.7s" repeatCount="indefinite"/></circle>
+          </g>
+        </g>
+        <g class="flow">
+          <g opacity="0"><animateMotion dur="5s" repeatCount="indefinite"><mpath href="#hxRoll"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="5s" repeatCount="indefinite"/><use href="#hxBlk" transform="scale(.64)"/></g>
+        </g>
+
+        <!-- ===== label ===== -->
+        <g font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" paint-order="stroke" stroke-linejoin="round">
+          <g font-size="13" font-weight="600" fill="#f5e6d3" stroke="#2a1d12" stroke-width="3" text-anchor="middle">
+            <text x="56" y="215">sumber</text><text x="166" y="215">tangkap</text><text x="247" y="215">tekan</text><text x="372" y="215">beton</text>
+          </g>
+          <g font-size="10.5" font-weight="700" font-style="italic" stroke="#0b1020" stroke-width="3">
+            <text x="132" y="34" fill="#fdba74" text-anchor="end">1 − η</text>
+            <text x="203" y="72" fill="#6ee7b7" text-anchor="middle">η</text>
+            <text x="263" y="132" fill="#67e8f9" text-anchor="middle">P₁ → P₂</text>
+            <text x="297" y="124" fill="#fde68a" text-anchor="middle">α</text>
+            <text x="294" y="236" fill="#c4b5fd">1 − α</text>
+          </g>
+          <text x="340" y="94" font-size="10" font-weight="600" fill="#fde68a" stroke="#0b1020" stroke-width="3" text-anchor="middle">CaO + CO₂ → CaCO₃</text>
+          <text x="430" y="272" font-size="10" fill="#cbd5e1" stroke="#1d2027" stroke-width="2.5">caprock</text>
+          <path d="M508 190V285" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="3 2.5"/>
+          <path d="M505 193L508 189L511 193M505 282L508 286L511 282" stroke="#e5e7eb" stroke-width="1" fill="none"/>
+          <text x="503" y="246" font-size="10.5" fill="#e5e7eb" stroke="#1d2027" stroke-width="2.5" text-anchor="end"><tspan font-style="italic">h</tspan> ≈ 1 km</text>
+          <text x="300" y="337" font-size="13" font-weight="600" fill="#ede9fe" stroke="#15131d" stroke-width="3" text-anchor="middle">simpan · superkritis</text>
+          <text x="300" y="351" font-size="10" fill="#c4b5fd" stroke="#15131d" stroke-width="2.5" text-anchor="middle">T &gt; 31 °C · P &gt; 7,4 MPa</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<!-- ==================================================================
+     2. MATERI · apa itu CCUS, tiga sumber CO₂, perjalanan CO₂
+     ================================================================== -->
+<section id="materi" class="band">
+  <div class="wrap">
+    <div class="sechead"><h2>Apa itu CCUS?</h2>
+      <p class="lead">CCUS (<i>Carbon Capture, Utilization and Storage</i>) adalah rangkaian teknologi untuk menangkap CO₂ di sumbernya sebelum lepas ke udara, lalu memanfaatkannya menjadi produk berguna atau menyimpannya secara permanen di bawah tanah.</p></div>
+    <h3 class="sub3">Tiga sumber CO₂ di lab ini</h3>
+    <div class="cards3">
+      <article class="scard"><span class="dot" style="background:#fb923c"></span><h4>Kebakaran hutan</h4><p>Bahan organik terbakar dan melepaskan CO₂ bersama asap panas. CO₂-nya sangat encer dan tersebar luas, sehingga paling sulit ditangkap. Hood besar di lab adalah model konseptual.</p><button data-src="hutan">Lihat di lab</button></article>
+      <article class="scard"><span class="dot" style="background:#a0703f"></span><h4>Limbah kopi (dekomposisi)</h4><p>Ampas kopi diurai mikroba dan perlahan melepaskan CO₂. Bila diurai di komposter tertutup, gasnya bisa dialirkan lewat pipa ventilasi ke unit penangkap.</p><button data-src="kopi">Lihat di lab</button></article>
+      <article class="scard"><span class="dot" style="background:#b4232c"></span><h4>Knalpot mobil</h4><p>Pembakaran bensin menghasilkan gas buang panas dengan CO₂ yang cukup pekat. Satu mobil sumbernya kecil, tetapi jumlah mobil sangat banyak.</p><button data-src="mobil">Lihat di lab</button></article>
+    </div>
+    <h3 class="sub3">Perjalanan CO₂</h3>
+    <div class="flowsteps">
+      <div class="fs"><b style="color:#34d399">Tangkap</b><p>Gas dialirkan ke unit penangkap (absorber). CO₂ terikat oleh pelarut dengan efisiensi η; sisanya, (1 − η), lepas ke udara.</p></div>
+      <div class="fs"><b style="color:#22d3ee">Tekan</b><p>Kompresor menaikkan tekanan CO₂ dari P₁ ke P₂ supaya mudah dialirkan dan disimpan. Langkah ini membutuhkan energi listrik.</p></div>
+      <div class="fs"><b style="color:#facc15">Manfaatkan</b><p>Sebagian CO₂ (α) bereaksi dengan kalsium oksida di dalam beton: CaO + CO₂ → CaCO₃. CO₂ terkunci menjadi batu kapur.</p></div>
+      <div class="fs"><b style="color:#a78bfa">Simpan</b><p>Sisanya diinjeksikan ke batuan berpori di bawah lapisan penyegel (caprock), cukup dalam agar CO₂ berwujud superkritis.</p></div>
+    </div>
+    <div class="factbox"><h4>Mengapa harus superkritis?</h4><p>CO₂ menjadi superkritis bila suhunya di atas 304,13 K (sekitar 31 °C) <b>dan</b> tekanannya di atas 7,377 MPa. Dalam wujud ini CO₂ sepadat cairan sehingga hemat ruang, tetapi tetap mudah mengalir ke pori batuan. Makin dalam, tekanan naik karena berat kolom air dan suhu naik karena panas bumi. Jadi ada kedalaman minimal <i>h</i><sub>min</sub>. Temukan nilainya di lab!</p></div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     3. LAB VIRTUAL · tampilan 3D (diisi skrip 3D) + panel masukan (diisi skrip lab)
+     ================================================================== -->
+<section id="lab" class="band alt">
+  <div class="wrap">
+    <div class="sechead row2"><div><h2>Lab virtual</h2><p class="lead">Pilih sumber dan ubah angka di panel kanan. Seluruh rantai dihitung ulang seketika.</p></div>
+      <div class="btns">
+        <span class="seg" role="group" aria-label="Tingkat"><button id="bSma" class="on">SMA</button><button id="bUni">Universitas</button></span>
+        <button id="bSdd" class="on">Mode SDD: ON</button>
+        <button id="bRun">⏸ Jeda</button>
+        <button id="bReset">↺ Reset semua</button>
+      </div></div>
+    <div class="main">
+      <div class="card" style="padding:8px">
+        <div id="view" class="view" aria-label="Diorama 3D alur CO₂ dari sumber sampai beton dan penyimpanan bawah tanah"><div id="v3msg" class="v3msg">Memuat tampilan 3D…</div><button id="bCam" class="camb">↺ Sudut kamera</button><span class="hint3">Seret untuk memutar · gulir atau cubit untuk zoom</span></div>
+        <div class="legend">
+          <span><i style="background:#7dd3fc"></i>Gas dari sumber</span>
+          <span><i style="background:#34d399"></i>CO₂ tertangkap</span>
+          <span><i style="background:#fb923c"></i>CO₂ lepas ke udara</span>
+          <span><i style="background:#facc15"></i>CO₂ ke beton</span>
+          <span><i style="background:#a78bfa"></i>CO₂ disimpan</span>
+        </div>
+        <p class="note" style="margin:4px 4px 0">Titik bercahaya hanya ilustrasi arah aliran. Perbandingan cabangnya tepat mengikuti η (penangkapan) dan α (porsi ke beton).</p>
+        <div class="stats" id="stats"></div>
+      </div>
+      <aside class="card side" id="side"></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     4. RUMUS & HASIL · tabel hasil turunan dan konstanta (diisi skrip lab)
+     ================================================================== -->
+<section id="hasil" class="band">
+  <div class="wrap">
+    <div class="sechead"><h2>Rumus &amp; hasil</h2><p class="lead">Semua hasil dihitung otomatis dari masukan dan konstanta. Di mode Universitas, setiap rumus ditampilkan beserta angka yang dimasukkan.</p></div>
+    <div class="card">
+      <h3>Hasil turunan (hanya dibaca)</h3>
+      <div class="scroll"><table id="der"></table></div>
+      <p class="note">* Aturan wujud sementara (bagian 5 PDF belum tersedia): superkritis bila P ≥ P_c dan T ≥ T_c; cair bila P ≥ P_c dan T &lt; T_c; selain itu gas. <span class="tagx">tambahan</span> = di luar PDF, usulan untuk tahap beton, perlu dicek.</p>
+      <div class="two" style="margin-top:8px">
+        <div><h3>Konstanta (tidak boleh diubah) 🔒</h3><div class="scroll"><table id="cst"></table></div></div>
+        <div><h3>Jenis variabel</h3><div class="scroll"><table>
+          <tr><th>Jenis</th><th>Artinya</th><th>Boleh diubah?</th></tr>
+          <tr><td>Masukan bebas</td><td>Diatur lewat slider atau kolom isian (panel lab)</td><td class="pass">Ya</td></tr>
+          <tr><td>Konstanta</td><td>Angka tetap</td><td class="fail">Tidak</td></tr>
+          <tr><td>Turunan</td><td>Hasil hitungan dari masukan dan konstanta</td><td class="wait">Tidak (hanya dibaca)</td></tr>
+        </table></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     5. PROSES SDD · langkah Specify → Validate (diisi skrip lab)
+     ================================================================== -->
+<section id="sdd" class="band alt">
+  <div class="wrap">
+    <div class="sechead"><h2>Proses SDD</h2><p class="lead">Spec-Driven Development: tulis spesifikasi dulu, rencanakan, pecah jadi tugas, bangun, lalu uji. Pilih langkahnya; kotak di tampilan 3D ikut berubah.</p></div>
+    <div class="card"><div class="steps" id="steps"></div><div id="sddBody"></div></div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     6. INKUIRI · siswa menulis dan menguji spesifikasi sendiri
+     ================================================================== -->
+<section id="inkuiri" class="band">
+  <div class="wrap">
+    <div class="sechead"><h2>Mode inkuiri</h2><p class="lead">Sekarang giliranmu menulis spesifikasi. Pilih metrik, tulis kriteria dan prediksimu, lalu uji dengan pengaturan lab saat ini. Setiap percobaan tercatat di log.</p></div>
+    <div class="card">
+      <div class="steps">
+        <label class="note">Metrik <select id="spM"></select></label>
+        <select id="spO" aria-label="Operator"><option>≤</option><option>≥</option></select>
+        <input id="spT" type="text" inputmode="decimal" value="100" style="width:100px" aria-label="Target"> <span id="spU" class="note"></span>
+        <label class="note">Prediksi <input id="spP" type="text" inputmode="decimal" style="width:100px"></label>
+        <button id="spGo">▶ Uji spesifikasi</button><button id="spCopy">Salin log CSV</button>
+      </div>
+      <p class="note" id="spSt"></p>
+      <div class="scroll"><table id="spTbl"></table></div>
+      <textarea id="spCsv" rows="3" readonly style="margin-top:6px" aria-label="Log CSV"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     7. TENTANG (tab tersendiri, tampil saat menu Tentang diklik)
+     Urutan: kartu identitas (paling atas) → tentang lab ini → tentang materi → tujuan belajar → batasan model
+     ================================================================== -->
+<section id="about" class="band">
+  <div class="wrap">
+    <!-- Kartu identitas penyusun: paling atas di tab Tentang -->
+    <article class="idcard" aria-label="Identitas penyusun dan dosen pembimbing">
+      <div class="idmain">
+        <div class="mono" aria-hidden="true">FKM</div>
+        <div>
+          <p class="idkick">Penyusun</p>
+          <h2 class="idname">Feridiana Katarina Minda</h2>
+          <dl class="idlist">
+            <dt>NIM</dt><dd class="nim">24725001</dd>
+            <dt>Program studi</dt><dd>Master of Physics Teaching</dd>
+            <dt>Institusi</dt><dd>Institut Teknologi Bandung</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="idsup">
+        <h4>Dosen pembimbing</h4>
+        <div class="sup"><div class="supn" style="color:var(--cy)">1</div><div><b>Dr. rer. nat. Sparisoma Viridi, M.Si</b><span>Dosen Pembimbing 1</span></div></div>
+        <div class="sup"><div class="supn" style="color:var(--pu)">2</div><div><b>Dr. Acep Purqon, Ph.D.</b><span>Dosen Pembimbing 2</span></div></div>
+      </div>
+      <div class="cite">
+        <p><span id="citeTx">Minda, F. K., Purqon, A., &amp; Viridi, S. (2026). <i>Lab Virtual CCUS</i>. Master of Physics Teaching, Institut Teknologi Bandung. <a href="https://katarina-minda.github.io/Visualisasi-CCUS-2/" target="_blank" rel="noopener">https://katarina-minda.github.io/Visualisasi-CCUS-2/</a></span></p>
+        <button id="bCite" type="button">Salin sitasi</button>
+      </div>
+    </article>
+    <div class="sechead"><h2>Tentang lab ini</h2>
+      <p class="lead">Lab Virtual CCUS adalah halaman web mandiri yang menampilkan satu alur CCUS utuh, dari tiga sumber CO₂ sampai CO₂ terkunci di beton atau tersimpan di bawah tanah.</p></div>
+    <h3 class="sub3">Tentang materi</h3>
+    <div class="cards3">
+      <article class="scard"><span class="dot" style="background:#22d3ee"></span><h4>Untuk siapa</h4><p>Siswa SMA dan mahasiswa. Ada dua tingkat tampilan: <b>SMA</b> (rumus dan hasil) dan <b>Universitas</b> (ditambah substitusi angka, rumus adiabatik, dan jumlah partikel).</p></article>
+      <article class="scard"><span class="dot" style="background:#34d399"></span><h4>Cara memakai</h4><p>Pindah antarbagian lewat menu di bagian atas halaman. Pilih sumber CO₂, ubah angkanya, lalu lihat neraca massa, energi, kedalaman minimal, dan CO₂ yang terkunci di beton berubah seketika.</p></article>
+      <article class="scard"><span class="dot" style="background:#a78bfa"></span><h4>Cara dibuat (SDD)</h4><p>Materi ini dibangun dengan Spec-Driven Development: spesifikasi ditulis lebih dulu, lalu kode dibuat dari spesifikasi itu. Langkah-langkahnya ada di bagian Proses SDD, dan kamu bisa menulis serta menguji spesifikasi sendiri di mode Inkuiri.</p></article>
+    </div>
+    <h3 class="sub3">Tujuan belajar</h3>
+    <div class="card">
+      <p style="margin:0 0 6px">Setelah memakai lab ini, kamu dapat:</p>
+      <ol style="margin:0;padding-left:1.3em;line-height:1.7">
+        <li>Menghitung berapa CO₂ yang tertangkap dan berapa yang lepas ke udara (neraca massa).</li>
+        <li>Menghitung energi listrik untuk menekan CO₂ dan membandingkannya antarsumber (kWh per ton).</li>
+        <li>Menentukan kedalaman minimal agar CO₂ berwujud superkritis (<i>h</i><sub>min</sub>).</li>
+        <li>Menghitung berapa CO₂ yang terkunci sebagai CaCO₃ di dalam beton.</li>
+        <li>Menulis spesifikasi sendiri dan mengujinya (mode Inkuiri).</li>
+      </ol>
+    </div>
+    <div class="factbox"><h4>Batasan model</h4><p>Model ini statis: satu set masukan menghasilkan satu set hasil, tanpa waktu. Gas diperlakukan sebagai gas ideal, dan wujud CO₂ ditentukan dengan aturan sederhana, bukan persamaan keadaan nyata. Partikel pada tampilan 3D hanya ilustrasi arah aliran; yang tepat adalah perbandingan cabangnya (η dan α). Nilai awal tiap sumber adalah contoh ilustratif dan perlu diganti dengan data penelitian.</p></div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     FOOTER
+     ================================================================== -->
+<footer class="foot">
+  <div class="wrap">
+    <p><b>Lab Virtual CCUS</b> · materi ajar berbasis SDD (Spec-Driven Development).</p>
+    <p class="note">Disusun oleh Feridiana Katarina Minda (24725001), Master of Physics Teaching, Institut Teknologi Bandung · Pembimbing: Dr. rer. nat. Sparisoma Viridi, M.Si dan Dr. Acep Purqon, Ph.D.</p>
+    <p class="note">Rumus utama mengikuti dokumen “Variabel yang Dapat Diubah pada Visualisasi CCUS Berbasis SDD”. Nilai awal tiap sumber adalah contoh ilustratif dan perlu dicek dengan data penelitian. Tampilan 3D memakai three.js dan membutuhkan koneksi internet.</p>
+    <p class="note"><a href="#beranda" data-top>Kembali ke atas ↑</a></p>
+  </div>
+</footer>
+
+<!-- ==================================================================
+     JAVASCRIPT A · model fisika, panel masukan, tabel hasil, SDD, inkuiri
+     Urutan isi: konstanta → sumber → masukan bebas → format angka → model (rumus 1–15)
+     → panel masukan → ringkasan & tabel → SDD → inkuiri → pembaruan & tombol
+     ================================================================== -->
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  /* ===== Konstanta (PDF bagian 3) + tambahan untuk beton ===== */
+  const K = {
+    R: 8.314,
+    g: 9.81,
+    M: 0.04401,
+    Tc: 304.13,
+    Pc: 7.377e6,
+    gamma: 1.29,
+    MCaO: 0.05608,
+    MCaCO3: 0.10009,
+    NA: 6.022e23,
+  };
+  const CST = [
+    ["Tetapan gas", "R", "8,314 J/(mol·K)"],
+    ["Percepatan gravitasi", "g", "9,81 m/s²"],
+    ["Massa molar CO₂", "M", "0,04401 kg/mol"],
+    ["Suhu kritis CO₂", "T_c", "304,13 K"],
+    ["Tekanan kritis CO₂", "P_c", "7,377 × 10⁶ Pa"],
+    ["Rasio kapasitas kalor CO₂", "γ", "1,29"],
+    ['Massa molar CaO <span class="tagx">tambahan</span>', "M_CaO", "0,05608 kg/mol"],
+    ['Massa molar CaCO₃ <span class="tagx">tambahan</span>', "M_CaCO₃", "0,10009 kg/mol"],
+  ];
+
+  /* ===== Sumber (nilai contoh, perlu dicek) ===== */
+  const SRC = {
+    hutan: {
+      name: "Kebakaran hutan",
+      note: "Sumber area: asap panas dan sangat encer. Hood besar di sini adalah model konseptual; di dunia nyata asap kebakaran hampir tidak mungkin ditangkap.",
+      d: { m: 1000, y: 0.005, T: 400, P1: 101325 },
+    },
+    kopi: {
+      name: "Limbah kopi (dekomposisi)",
+      note: "Ampas kopi membusuk (terurai) di komposter tertutup. CO₂ keluar perlahan, gasnya hangat (±50–60 °C), dan dialirkan lewat pipa ventilasi.",
+      d: { m: 100, y: 0.03, T: 330, P1: 101325 },
+    },
+    mobil: {
+      name: "Knalpot mobil",
+      note: "Sumber titik: gas buang panas dengan CO₂ cukup pekat (±13%).",
+      d: { m: 50, y: 0.13, T: 420, P1: 101325 },
+    },
+  };
+  const COMMON = { eta: 0.9, P2: 1e7, etak: 0.75, alpha: 0.4, u: 20, h: 1000, T0: 300, G: 0.03, rhof: 1030 };
+
+  /* ===== Masukan bebas (PDF bagian 2) — rule = "syarat nilai" ===== */
+  const pc = (v) => (v * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " %";
+  const INPUTS = [
+    {
+      k: "m",
+      g: "src",
+      name: "Massa CO₂",
+      sym: "m",
+      unit: "kg",
+      min: 1,
+      max: 5000,
+      step: 1,
+      rule: (v) => v > 0,
+      rt: "lebih dari 0",
+    },
+    {
+      k: "y",
+      g: "src",
+      name: "Persentase CO₂ dalam gas",
+      sym: "y",
+      unit: "tanpa satuan",
+      min: 0,
+      max: 1,
+      step: 0.001,
+      rule: (v) => v >= 0 && v <= 1,
+      rt: "0 sampai 1",
+      hint: pc,
+    },
+    {
+      k: "T",
+      g: "src",
+      name: "Suhu gas",
+      sym: "T",
+      unit: "K",
+      min: 250,
+      max: 1000,
+      step: 1,
+      rule: (v) => v > 0,
+      rt: "lebih dari 0",
+      hint: (v) => fmt(v - 273.15) + " °C",
+    },
+    {
+      k: "P1",
+      g: "src",
+      name: "Tekanan awal",
+      sym: "P₁",
+      unit: "Pa",
+      min: 50000,
+      max: 500000,
+      step: 1000,
+      rule: (v) => v > 0,
+      rt: "lebih dari 0",
+      hint: (v) => fmt(v / 1e5) + " bar",
+    },
+    {
+      k: "eta",
+      g: "cap",
+      name: "Efisiensi penangkapan",
+      sym: "η",
+      unit: "tanpa satuan",
+      min: 0,
+      max: 1,
+      step: 0.01,
+      rule: (v) => v >= 0 && v <= 1,
+      rt: "0 sampai 1",
+      hint: pc,
+    },
+    {
+      k: "P2",
+      g: "cmp",
+      name: "Tekanan setelah ditekan",
+      sym: "P₂",
+      unit: "Pa",
+      min: 200000,
+      max: 20000000,
+      step: 100000,
+      rule: (v) => v > 0,
+      rt: "lebih besar dari P₁",
+      hint: (v) => fmt(v / 1e6) + " MPa = " + fmt(v / 1e5) + " bar",
+    },
+    {
+      k: "etak",
+      g: "cmp",
+      name: "Efisiensi kompresor",
+      sym: "η_k",
+      unit: "tanpa satuan",
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      rule: (v) => v > 0 && v <= 1,
+      rt: "lebih dari 0 sampai 1",
+      hint: pc,
+    },
+    {
+      k: "alpha",
+      g: "use",
+      name: "Porsi ke beton",
+      sym: "α",
+      unit: "tanpa satuan",
+      min: 0,
+      max: 1,
+      step: 0.01,
+      rule: (v) => v >= 0 && v <= 1,
+      rt: "0 sampai 1",
+      x: 1,
+      hint: (v) => pc(v) + " ke beton, " + pc(1 - v) + " disimpan",
+    },
+    {
+      k: "u",
+      g: "use",
+      name: "Serapan CO₂ per m³ beton",
+      sym: "u",
+      unit: "kg/m³",
+      min: 1,
+      max: 100,
+      step: 1,
+      rule: (v) => v > 0,
+      rt: "lebih dari 0",
+      x: 1,
+    },
+    {
+      k: "h",
+      g: "sto",
+      name: "Kedalaman penyimpanan",
+      sym: "h",
+      unit: "m",
+      min: 0,
+      max: 4000,
+      step: 10,
+      rule: (v) => v >= 0,
+      rt: "0 atau lebih",
+      hint: (v) => fmt(v / 1000) + " km",
+    },
+    {
+      k: "T0",
+      g: "sto",
+      name: "Suhu permukaan tanah",
+      sym: "T₀",
+      unit: "K",
+      min: 270,
+      max: 320,
+      step: 0.5,
+      rule: (v) => v > 0,
+      rt: "lebih dari 0",
+      hint: (v) => fmt(v - 273.15) + " °C",
+    },
+    {
+      k: "G",
+      g: "sto",
+      name: "Landaian suhu bumi",
+      sym: "Γ",
+      unit: "K/m",
+      min: 0,
+      max: 0.06,
+      step: 0.001,
+      rule: (v) => v >= 0,
+      rt: "0 atau lebih",
+      hint: (v) => fmt(v * 1000) + " °C per km",
+    },
+    {
+      k: "rhof",
+      g: "sto",
+      name: "Massa jenis air tanah",
+      sym: "ρ_f",
+      unit: "kg/m³",
+      min: 1000,
+      max: 1200,
+      step: 1,
+      rule: (v) => v > 0,
+      rt: "lebih dari 0",
+      hint: () => "bawaan 1030; boleh diganti bila ada data",
+    },
+  ];
+  const GRP = [
+    ["src", "Sumber gas"],
+    ["cap", "Penangkapan"],
+    ["cmp", "Kompresi"],
+    ["use", "Pemanfaatan: beton"],
+    ["sto", "Penyimpanan bawah tanah"],
+  ];
+  const S = { src: "hutan", wm: "iso", sdd: true, run: true, step: 0, in: {}, err: {}, o: null, dmax: 2000 };
+  const APP = { S, gen: 0 };
+
+  /* ===== Format angka (gaya Indonesia) ===== */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(v) {
+    if (v === Infinity) return "∞";
+    if (typeof v !== "number" || !isFinite(v)) return "—";
+    const a = Math.abs(v);
+    if (a !== 0 && (a >= 1e7 || a < 1e-3)) {
+      const e = Math.floor(Math.log10(a));
+      return (
+        (v / 10 ** e).toLocaleString("id-ID", { maximumFractionDigits: 2 }) +
+        " × 10" +
+        String(e)
+          .split("")
+          .map((c) => SUP[c])
+          .join("")
+      );
+    }
+    if (a >= 100) return v.toLocaleString("id-ID", { maximumFractionDigits: 0 });
+    if (a >= 1) return v.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+    return v.toLocaleString("id-ID", { maximumSignificantDigits: 3 });
+  }
+  const parse = (s) => {
+    s = String(s).trim().replace(/\s/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    return s === "" ? NaN : Number(s);
+  };
+
+  /* ===== Model (PDF bagian 4) ===== */
+  function phase(P, T) {
+    if (P >= K.Pc && T >= K.Tc) return "superkritis";
+    if (P >= K.Pc) return "cair";
+    return "gas";
+  }
+  function calc(I = S.in) {
+    const o = {},
+      R = K.R,
+      M = K.M;
+    o.mt = I.eta * I.m;
+    o.ml = (1 - I.eta) * I.m; //1
+    o.n = o.mt / M; //2
+    o.V = (o.n * R * I.T) / I.P1; //3
+    o.rho = (I.P1 * M) / (R * I.T); //4
+    o.Pco2 = I.y * I.P1; //5
+    const r = I.P2 / I.P1;
+    o.okP = r > 1;
+    o.Wiso = o.okP ? o.n * R * I.T * Math.log(r) : NaN; //6
+    const g = K.gamma;
+    o.Wadi = o.okP ? (g / (g - 1)) * o.n * R * I.T * (Math.pow(r, (g - 1) / g) - 1) : NaN; //6b
+    o.W = document.body.classList.contains("uni") && S.wm === "adi" ? o.Wadi : o.Wiso;
+    o.E = o.W / I.etak;
+    o.kWh = o.E / 3.6e6; //7
+    o.e = o.mt > 0 ? o.E / (o.mt / 1000) : NaN;
+    o.ekWh = o.e / 3.6e6; //8
+    o.Ph = I.P1 + I.rhof * K.g * I.h; //9
+    o.Th = I.T0 + I.G * I.h; //10
+    o.phase = phase(o.Ph, o.Th); //11
+    o.ha = (K.Pc - I.P1) / (I.rhof * K.g);
+    o.hb = I.G > 0 ? (K.Tc - I.T0) / I.G : I.T0 >= K.Tc ? 0 : Infinity;
+    o.hmin = Math.max(0, o.ha, o.hb); //12
+    o.mb = I.alpha * o.mt;
+    o.ms = (1 - I.alpha) * o.mt; //13 tambahan
+    o.mCaO = (o.mb * K.MCaO) / M;
+    o.mCaCO3 = (o.mb * K.MCaCO3) / M; //14 tambahan
+    o.Vb = o.mb / I.u; //15 tambahan
+    return o;
+  }
+
+  /* ===== Panel masukan ===== */
+  function renderSide() {
+    let h = "<h3>Masukan bebas</h3>";
+    for (const [g, gt] of GRP) {
+      h += `<h4>${gt}</h4>`;
+      if (g === "src")
+        h += `<select id="sSrc" aria-label="Sumber CO₂">${Object.entries(SRC)
+          .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
+          .join(
+            "",
+          )}</select><p class="hint" id="srcNote"></p><p class="flag">Nilai awal = contoh ilustratif, perlu dicek dengan data penelitian.</p>`;
+      if (g === "cmp")
+        h += `<div class="ctl uni"><label class="note">Rumus energi yang dipakai<br><select id="sWm" style="width:100%"><option value="iso">Suhu tetap (rumus 6)</option><option value="adi">Tanpa pertukaran panas (rumus 6b)</option></select></label></div>`;
+      for (const d of INPUTS.filter((d) => d.g === g))
+        h += `<div class="ctl"><div class="lab"><label for="n_${d.k}">${d.name} <i>${d.sym}</i>${d.x ? ' <span class="tagx">tambahan</span>' : ""}</label><span class="u">${d.unit}</span></div>
+   <div class="row"><input type="range" id="r_${d.k}" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${d.name}"><input type="text" inputmode="decimal" id="n_${d.k}"></div>
+   <p class="hint">Syarat: ${d.rt}<span id="h_${d.k}"></span></p><p class="err" id="e_${d.k}"></p></div>`;
+    }
+    h += '<button id="bSrc" style="width:100%">↺ Nilai awal sumber ini</button>';
+    $("side").innerHTML = h;
+    for (const d of INPUTS) {
+      $("r_" + d.k).oninput = (e) => {
+        clearErr(d.k);
+        setVal(d.k, +e.target.value, "r");
+      };
+      const n = $("n_" + d.k);
+      n.oninput = () => {
+        const v = parse(n.value);
+        if (isNaN(v) || !d.rule(v)) {
+          S.err[d.k] = 1;
+          n.classList.add("bad");
+          $("e_" + d.k).className = "err";
+          $("e_" + d.k).textContent =
+            "Ditolak: nilai harus " + d.rt + ". Nilai lama (" + fmt(S.in[d.k]) + ") tetap dipakai.";
+          update();
+        } else {
+          clearErr(d.k);
+          setVal(d.k, v, "n");
+        }
+      };
+      n.onblur = () => {
+        n.value = String(S.in[d.k]).replace(".", ",");
+        n.classList.remove("bad");
+      };
+    }
+    $("sSrc").onchange = (e) => loadSource(e.target.value, false);
+    $("sWm").onchange = (e) => {
+      S.wm = e.target.value;
+      update();
+    };
+    $("bSrc").onclick = () => loadSource(S.src, false);
+  }
+  function clearErr(k) {
+    delete S.err[k];
+    $("n_" + k).classList.remove("bad");
+    $("e_" + k).textContent = "";
+  }
+  function setVal(k, v, from) {
+    S.in[k] = v;
+    const d = INPUTS.find((x) => x.k === k);
+    if (from !== "r") $("r_" + k).value = v;
+    if (from !== "n") $("n_" + k).value = String(v).replace(".", ",");
+    $("h_" + k).textContent = d.hint ? " · " + d.hint(v) : "";
+    if (k === "P1" || k === "P2") {
+      const e = $("e_P2");
+      if (!S.err.P2) {
+        e.className = "err warn";
+        e.textContent =
+          S.in.P2 > S.in.P1
+            ? ""
+            : "Peringatan: P₂ harus lebih besar dari P₁ (" +
+              fmt(S.in.P1) +
+              " Pa). Energi kompresi tidak dapat dihitung.";
+      }
+    }
+    update();
+  }
+  function loadSource(s, all) {
+    S.src = s;
+    $("sSrc").value = s;
+    $("srcNote").textContent = SRC[s].note;
+    const v = all ? { ...COMMON, ...SRC[s].d } : SRC[s].d;
+    for (const k in S.err) clearErr(k);
+    for (const k in v) setVal(k, v[k], "");
+    APP.gen++;
+  }
+
+  /* ===== Ringkasan & tabel hasil ===== */
+  function renderStats(o) {
+    const I = S.in;
+    const it = [
+      ["CO₂ dari sumber", fmt(I.m) + " kg"],
+      ["Tertangkap", fmt(o.mt) + " kg"],
+      ["Lepas ke udara", fmt(o.ml) + " kg (" + pc(1 - I.eta) + ")", 1],
+      ["Energi listrik kompresi", fmt(o.kWh) + " kWh"],
+      ["Energi per ton CO₂", fmt(o.ekWh) + " kWh/ton"],
+      ["Ke beton", fmt(o.mb) + " kg → " + fmt(o.Vb) + " m³"],
+      ["Disimpan di bawah tanah", fmt(o.ms) + " kg"],
+      ["Wujud CO₂ di h", o.phase],
+      ["h minimal superkritis", fmt(o.hmin) + " m"],
+    ];
+    $("stats").innerHTML = it
+      .map((i) => `<div class="st${i[2] ? " hot" : ""}"><span>${i[0]}</span><b>${i[1]}</b></div>`)
+      .join("");
+  }
+  const F = (v) => fmt(v);
+  const DER = [
+    {
+      no: "1",
+      n: "Massa CO₂ tertangkap",
+      f: "m_t = η · m",
+      v: (o) => F(o.mt) + " kg",
+      s: (I, o) => `${F(I.eta)} × ${F(I.m)}`,
+      c: (o) => `Sisanya (1 − η)m = ${F(o.ml)} kg lepas ke udara`,
+    },
+    {
+      no: "2",
+      n: "Jumlah mol CO₂",
+      f: "n = m_t / M",
+      v: (o) => F(o.n) + " mol",
+      s: (I, o) => `${F(o.mt)} / 0,04401`,
+      c: (o) =>
+        document.body.classList.contains("uni")
+          ? `≈ ${F(o.n * K.NA)} partikel (n · N_A)`
+          : "m dalam kg, M dalam kg/mol",
+    },
+    {
+      no: "3",
+      n: "Volume gas CO₂ di permukaan",
+      f: "V = nRT / P₁",
+      v: (o) => F(o.V) + " m³",
+      s: (I, o) => `${F(o.n)} × 8,314 × ${F(I.T)} / ${F(I.P1)}`,
+      c: () => "Model gas ideal",
+    },
+    {
+      no: "4",
+      n: "Kerapatan gas di permukaan",
+      f: "ρ = P₁M / (RT)",
+      v: (o) => F(o.rho) + " kg/m³",
+      s: (I) => `${F(I.P1)} × 0,04401 / (8,314 × ${F(I.T)})`,
+      c: () => "Model gas ideal",
+    },
+    {
+      no: "5",
+      n: "Tekanan bagian CO₂",
+      f: "P_CO₂ = y · P₁",
+      v: (o) => F(o.Pco2) + " Pa",
+      s: (I) => `${F(I.y)} × ${F(I.P1)}`,
+      c: () => 'Seberapa "pekat" CO₂ di sumber',
+    },
+    {
+      no: "6",
+      n: "Energi menekan gas (suhu tetap)",
+      f: "W = nRT · ln(P₂/P₁)",
+      v: (o) => F(o.Wiso) + " J",
+      s: (I, o) => `${F(o.n)} × 8,314 × ${F(I.T)} × ln(${F(I.P2 / I.P1)})`,
+      c: () => "Batas terendah, paling mudah dipahami",
+    },
+    {
+      no: "6b",
+      uni: 1,
+      n: "Energi menekan gas (tanpa pertukaran panas)",
+      f: "W = [γ/(γ−1)] · nRT · [(P₂/P₁)^((γ−1)/γ) − 1]",
+      v: (o) => F(o.Wadi) + " J",
+      s: (I, o) => `4,45 × ${F(o.n)} × 8,314 × ${F(I.T)} × [${F(I.P2 / I.P1)}^0,225 − 1]`,
+      c: () => "Opsi tingkat lanjut",
+    },
+    {
+      no: "7",
+      n: "Energi listrik yang dibutuhkan",
+      f: "E = W / η_k",
+      v: (o) => F(o.E) + " J = " + F(o.kWh) + " kWh",
+      s: (I, o) => `${F(o.W)} / ${F(I.etak)}`,
+      c: () =>
+        document.body.classList.contains("uni")
+          ? "Memakai W dari rumus " + (S.wm === "adi" ? "6b" : "6")
+          : "Ke kWh: bagi 3,6 × 10⁶",
+    },
+    {
+      no: "8",
+      n: "Energi per ton CO₂",
+      f: "e = E / (m_t/1000)",
+      v: (o) => F(o.e) + " J/ton = " + F(o.ekWh) + " kWh/ton",
+      s: (I, o) => `${F(o.E)} / (${F(o.mt)}/1000)`,
+      c: () => "Angka pembanding antar sumber",
+    },
+    {
+      no: "9",
+      n: "Tekanan di kedalaman",
+      f: "P(h) = P₁ + ρ_f · g · h",
+      v: (o) => F(o.Ph) + " Pa = " + F(o.Ph / 1e6) + " MPa",
+      s: (I) => `${F(I.P1)} + ${F(I.rhof)} × 9,81 × ${F(I.h)}`,
+      c: () => "Tekanan akibat berat kolom air",
+    },
+    {
+      no: "10",
+      n: "Suhu di kedalaman",
+      f: "T(h) = T₀ + Γ · h",
+      v: (o) => F(o.Th) + " K",
+      s: (I) => `${F(I.T0)} + ${F(I.G)} × ${F(I.h)}`,
+      c: () => "",
+    },
+    {
+      no: "11",
+      n: "Wujud CO₂ di kedalaman",
+      f: "Aturan sederhana*",
+      v: (o) => o.phase,
+      s: (I, o) => `P(h) ${o.Ph >= K.Pc ? "≥" : "<"} P_c ; T(h) ${o.Th >= K.Tc ? "≥" : "<"} T_c`,
+      c: () => "Gas / cair / superkritis",
+    },
+    {
+      no: "12",
+      n: "Kedalaman minimal agar superkritis",
+      f: "h_min = maks{ (P_c − P₁)/(ρ_f g), (T_c − T₀)/Γ }",
+      v: (o) => F(o.hmin) + " m",
+      s: (I, o) => `maks{ ${F(o.ha)} ; ${F(o.hb)} }`,
+      c: () => "Hasil penting untuk pembelajaran",
+    },
+    {
+      no: "13",
+      x: 1,
+      n: "CO₂ ke beton / disimpan",
+      f: "m_b = α · m_t ; m_s = (1 − α) · m_t",
+      v: (o) => F(o.mb) + " kg / " + F(o.ms) + " kg",
+      s: (I, o) => `${F(I.alpha)} × ${F(o.mt)}`,
+      c: () => "Pembagian setelah kompresi",
+    },
+    {
+      no: "14",
+      x: 1,
+      n: "Reaksi mineralisasi",
+      f: "CaO + CO₂ → CaCO₃",
+      v: (o) => F(o.mCaO) + " kg CaO → " + F(o.mCaCO3) + " kg CaCO₃",
+      s: (I, o) => `m_CaO = ${F(o.mb)} × 56,08/44,01 ; m_CaCO₃ = ${F(o.mb)} × 100,09/44,01`,
+      c: () => "CO₂ terkunci sebagai batu kapur di dalam beton",
+    },
+    {
+      no: "15",
+      x: 1,
+      n: "Volume beton yang menyerap CO₂ ini",
+      f: "V_b = m_b / u",
+      v: (o) => F(o.Vb) + " m³",
+      s: (I, o) => `${F(o.mb)} / ${F(I.u)}`,
+      c: () => "Nilai u masih contoh, perlu dicek",
+    },
+  ];
+  function renderDer(o) {
+    const I = S.in,
+      uni = document.body.classList.contains("uni");
+    $("der").innerHTML =
+      '<tr><th>No</th><th>Hasil yang ditampilkan</th><th>Rumus</th><th style="text-align:right">Nilai</th><th>Catatan</th></tr>' +
+      DER.filter((d) => !d.uni || uni)
+        .map(
+          (d) =>
+            `<tr><td>${d.no}</td><td>${d.n}${d.x ? ' <span class="tagx">tambahan</span>' : ""}</td><td><span class="f">${d.f}</span>${uni ? `<span class="sub">= ${d.s(I, o)}</span>` : ""}</td><td class="num">${d.v(o)}</td><td class="note">${d.c(o)}</td></tr>`,
+        )
+        .join("");
+  }
+  $("cst").innerHTML =
+    "<tr><th>Nama</th><th>Simbol</th><th>Nilai</th></tr>" +
+    CST.map((c) => `<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join("");
+
+  /* ===== SDD ===== */
+  const near = (a, b, t = 1e-9) => Math.abs(a - b) <= t * Math.max(1, Math.abs(a), Math.abs(b));
+  const SPECS = [
+    {
+      id: "SPEC-01",
+      name: "Sumber & validasi masukan",
+      mod: "Sumber CO₂",
+      task: "T1",
+      fn: "loadSource(), aturan syarat nilai",
+      reg: [10, 108, 250, 196, 102],
+      req: "Pengguna memilih satu dari tiga sumber (kebakaran hutan, limbah kopi terdekomposisi, knalpot mobil); setiap masukan diperiksa terhadap syarat nilai.",
+      ac: "Semua masukan memenuhi syarat nilai (PDF bagian 2). Nilai tidak masuk akal ditolak (merah) atau diberi peringatan (kuning).",
+      val: () => SRC[S.src].name,
+      chk: (o) => {
+        const b = Object.keys(S.err);
+        if (b.length)
+          return ["fail", "ditolak: " + b.map((k) => INPUTS.find((d) => d.k === k).sym).join(", ")];
+        if (!o.okP) return ["fail", "P₂ ≤ P₁"];
+        return ["pass", "semua syarat terpenuhi"];
+      },
+    },
+    {
+      id: "SPEC-02",
+      name: "Penangkapan",
+      mod: "Unit penangkap (absorber)",
+      task: "T2",
+      fn: "calc() rumus 1",
+      reg: [282, 30, 76, 276, 24],
+      req: "Massa tertangkap m_t = η·m; sisanya (1 − η)m lepas ke udara.",
+      ac: "Neraca massa: m_t + massa lepas = m.",
+      val: (o) => F(o.mt) + " kg tertangkap",
+      chk: (o, I) =>
+        near(o.mt + o.ml, I.m) ? ["pass", "m_t + lepas = m"] : ["fail", "neraca tidak seimbang"],
+    },
+    {
+      id: "SPEC-03",
+      name: "Sifat gas di permukaan",
+      mod: "Model gas ideal",
+      task: "T3",
+      fn: "calc() rumus 2–5",
+      reg: null,
+      req: "Hitung jumlah mol, volume, kerapatan, dan tekanan bagian CO₂ dengan model gas ideal.",
+      ac: "Konsisten: ρ · V = m_t.",
+      val: (o) => F(o.V) + " m³",
+      chk: (o) =>
+        o.mt <= 0
+          ? ["wait", "m_t = 0"]
+          : near(o.rho * o.V, o.mt, 1e-9)
+            ? ["pass", "ρ · V = m_t"]
+            : ["fail", "ρ · V ≠ m_t"],
+    },
+    {
+      id: "SPEC-04",
+      name: "Kompresi",
+      mod: "Kompresor",
+      task: "T4",
+      fn: "calc() rumus 6–8",
+      reg: [420, 246, 92, 62, 326],
+      req: "Energi menekan gas dari P₁ ke P₂ dan energi listrik E = W/η_k.",
+      ac: "P₂ > P₁, W > 0, dan E ≥ W (kompresor tidak pernah lebih dari 100% efisien).",
+      val: (o) => F(o.kWh) + " kWh",
+      chk: (o) =>
+        !o.okP
+          ? ["fail", "P₂ harus > P₁"]
+          : o.W >= 0 && o.E >= o.W
+            ? ["pass", "E = " + F(o.kWh) + " kWh ≥ W"]
+            : ["fail", "E < W"],
+    },
+    {
+      id: "SPEC-05",
+      name: "Pembagian",
+      mod: "Percabangan",
+      task: "T5",
+      fn: "calc() rumus 13",
+      reg: [570, 250, 60, 58, 212],
+      req: "Porsi α dari CO₂ tertangkap menuju pabrik beton, sisanya disimpan di bawah tanah.",
+      ac: "m_b + m_s = m_t.",
+      val: (o) => F(o.mb) + " / " + F(o.ms) + " kg",
+      chk: (o) => (near(o.mb + o.ms, o.mt) ? ["pass", "m_b + m_s = m_t"] : ["fail", "tidak seimbang"]),
+    },
+    {
+      id: "SPEC-06",
+      name: "Beton (mineralisasi)",
+      mod: "Pabrik beton",
+      task: "T6",
+      fn: "calc() rumus 14–15",
+      reg: [680, 152, 265, 153, 144],
+      req: "CO₂ bereaksi dengan CaO menjadi CaCO₃ di dalam beton (CaO + CO₂ → CaCO₃).",
+      ac: "Kekekalan massa reaksi: m_CaO + m_b = m_CaCO₃.",
+      val: (o) => F(o.Vb) + " m³ beton",
+      chk: (o) =>
+        o.mb <= 0
+          ? ["wait", "α = 0"]
+          : near(o.mCaO + o.mb, o.mCaCO3, 1e-4)
+            ? ["pass", "CaO + CO₂ = CaCO₃"]
+            : ["fail", "massa tidak kekal"],
+    },
+    {
+      id: "SPEC-07",
+      name: "Penyimpanan superkritis",
+      mod: "Sumur injeksi & reservoir",
+      task: "T7",
+      fn: "calc() rumus 9–12",
+      reg: [470, 312, 480, 236, 568],
+      req: "CO₂ disimpan di kedalaman h dalam wujud superkritis (padat seperti cairan, menempati ruang kecil).",
+      ac: "Wujud di kedalaman h = superkritis, yaitu h ≥ h_min.",
+      val: (o) => o.phase,
+      chk: (o, I) =>
+        o.ms <= 0
+          ? ["wait", "tidak ada yang disimpan"]
+          : o.phase === "superkritis"
+            ? ["pass", "superkritis di " + F(I.h) + " m"]
+            : ["fail", "masih " + o.phase + "; perlu h ≥ " + F(o.hmin) + " m"],
+    },
+  ];
+  const TASKS = [
+    "T1 Pilihan sumber, nilai awal, dan validasi masukan",
+    "T2 Penangkapan dan CO₂ yang lepas ke udara",
+    "T3 Sifat gas di permukaan (gas ideal)",
+    "T4 Kompresi dan energi listrik",
+    "T5 Pembagian beton / penyimpanan",
+    "T6 Mineralisasi menjadi beton",
+    "T7 Kedalaman, wujud CO₂, dan h_min",
+  ];
+  const taskDone = TASKS.map(() => true);
+  const STEPS = [
+    ["1 · Specify", "Apa & mengapa"],
+    ["2 · Plan", "Arsitektur & model"],
+    ["3 · Tasks", "Pecah pekerjaan"],
+    ["4 · Implement", "Spec → kode"],
+    ["5 · Validate", "Uji kriteria"],
+  ];
+  const stCol = { pass: "#34d399", fail: "#f87171", wait: "#facc15" };
+  const tagTxt = (r) => (r[0] === "pass" ? "✔ PASS" : r[0] === "fail" ? "✖ FAIL" : "… tunggu");
+  function renderSteps() {
+    $("steps").innerHTML = STEPS.map(
+      (s, i) =>
+        `<button data-i="${i}" class="${i === S.step ? "on" : ""}">${s[0]} <small style="color:var(--mu)">${s[1]}</small></button>`,
+    ).join("");
+    $("steps")
+      .querySelectorAll("button")
+      .forEach(
+        (b) =>
+          (b.onclick = () => {
+            S.step = +b.dataset.i;
+            renderSteps();
+            renderSDD();
+          }),
+      );
+  }
+  function renderSDD() {
+    const b = $("sddBody"),
+      st = S.step,
+      o = S.o,
+      I = S.in;
+    if (st === 0)
+      b.innerHTML = `<p><b>Tujuan:</b> siswa SMA dan mahasiswa melihat satu alur CCUS utuh, dari tiga sumber CO₂ sampai menjadi beton atau tersimpan di bawah tanah, lalu menghitung sendiri berapa CO₂ yang lepas ke udara, berapa energi yang dibutuhkan, dan seberapa dalam CO₂ harus disimpan.</p>
+  <div class="scroll"><table><tr><th>ID</th><th>Kebutuhan (requirement)</th><th>Kriteria penerimaan</th></tr>${SPECS.map((s) => `<tr><td><code>${s.id}</code></td><td>${s.req}</td><td>${s.ac}</td></tr>`).join("")}</table></div>`;
+    if (st === 1)
+      b.innerHTML = `<p><b>Arsitektur modul</b> (tiap modul = satu wilayah pada skema):</p>
+  <div class="scroll"><table><tr><th>Spec</th><th>Modul</th><th>Rumus</th></tr>${SPECS.map((s) => `<tr><td><code>${s.id}</code></td><td>${s.mod}</td><td>${s.fn.replace("calc() ", "")}</td></tr>`).join("")}</table></div>
+  <p><b>Pembagian variabel:</b></p>
+  <div class="eq">Masukan bebas: m, y, T, P₁, η, P₂, η_k, h, T₀, Γ, ρ_f (bawaan) · tambahan: α, u</div>
+  <div class="eq">Konstanta: R, g, M, T_c, P_c, γ · tambahan: M_CaO, M_CaCO₃</div>
+  <div class="eq">Turunan: rumus 1–12 dari PDF · tambahan: rumus 13–15 (beton)</div>
+  <p class="note">Model bersifat langsung (tidak bergantung waktu): setiap perubahan masukan menghitung ulang seluruh rantai seketika. Teknologi: JavaScript murni untuk perhitungan, three.js (WebGL) untuk tampilan 3D.</p>`;
+    if (st === 2) {
+      const n = taskDone.filter(Boolean).length;
+      b.innerHTML =
+        `<div class="bar"><i style="width:${(n / TASKS.length) * 100}%"></i></div><p>${n}/${TASKS.length} tugas selesai</p>` +
+        TASKS.map(
+          (t, i) =>
+            `<label style="display:block;margin:4px 0"><input type="checkbox" data-i="${i}" ${taskDone[i] ? "checked" : ""}> ${t} <code>${SPECS[i].id}</code></label>`,
+        ).join("");
+      b.querySelectorAll("input").forEach(
+        (c) =>
+          (c.onchange = () => {
+            taskDone[+c.dataset.i] = c.checked;
+            renderSDD();
+          }),
+      );
+    }
+    if (st === 3)
+      b.innerHTML = `<div class="scroll"><table><tr><th>Spec</th><th>Task</th><th>Bagian kode</th><th style="text-align:right">Nilai langsung</th></tr>${SPECS.map((s) => `<tr><td><code>${s.id}</code></td><td>${s.task}</td><td><code>${s.fn}</code></td><td class="num">${s.val(o, I)}</td></tr>`).join("")}</table></div>`;
+    if (st === 4) {
+      const rs = SPECS.map((s) => s.chk(o, I)),
+        np = rs.filter((r) => r[0] === "pass").length;
+      b.innerHTML = `<div class="bar"><i style="width:${(np / SPECS.length) * 100}%"></i></div><p>${np}/${SPECS.length} kriteria lulus. SPEC-07 sengaja bisa FAIL: coba cari kedalaman yang cukup agar CO₂ menjadi superkritis.</p>
+  <div class="scroll"><table><tr><th>Spec</th><th>Kriteria penerimaan</th><th>Hasil</th></tr>${SPECS.map((s, i) => `<tr><td><code>${s.id}</code></td><td>${s.ac}</td><td><span class="tag ${rs[i][0]}">${tagTxt(rs[i])}</span> ${rs[i][1]}</td></tr>`).join("")}</table></div>`;
+    }
+  }
+
+  /* ===== Mode inkuiri ===== */
+  const MET = {
+    ml: ["CO₂ lepas ke udara", "kg", (o) => o.ml],
+    mlp: ["Persentase lepas ke udara", "%", () => 100 * (1 - S.in.eta)],
+    kwh: ["Energi listrik kompresi", "kWh", (o) => o.kWh],
+    ekwh: ["Energi per ton CO₂", "kWh/ton", (o) => o.ekWh],
+    hmin: ["Kedalaman minimal superkritis", "m", (o) => o.hmin],
+    vb: ["Volume beton", "m³", (o) => o.Vb],
+  };
+  $("spM").innerHTML = Object.entries(MET)
+    .map(([k, v]) => `<option value="${k}">${v[0]} (${v[1]})</option>`)
+    .join("");
+  const LOG = [];
+  const spU = () => {
+    $("spU").textContent = MET[$("spM").value][1];
+  };
+  $("spM").onchange = spU;
+  $("spGo").onclick = () => {
+    const t = parse($("spT").value);
+    if (isNaN(t)) {
+      $("spSt").textContent = "Isi target berupa angka dulu.";
+      return;
+    }
+    const k = $("spM").value,
+      op = $("spO").value,
+      p = parse($("spP").value),
+      v = MET[k][2](S.o),
+      ok = isFinite(v) && (op === "≤" ? v <= t : v >= t),
+      I = S.in;
+    LOG.push({
+      n: LOG.length + 1,
+      src: SRC[S.src].name,
+      snap: `m=${I.m}; η=${I.eta}; P₂=${I.P2 / 1e6} MPa; h=${I.h} m; α=${I.alpha}`,
+      k,
+      op,
+      t,
+      p: isNaN(p) ? "" : p,
+      v,
+      ok,
+    });
+    $("spSt").textContent =
+      `Hasil ${fmt(v)} ${MET[k][1]} → spesifikasi ${ok ? "PASS" : "FAIL"}` +
+      (isNaN(p) ? "" : ` · prediksimu ${fmt(p)} (selisih ${fmt(Math.abs(v - p))})`);
+    $("spTbl").innerHTML =
+      "<tr><th>#</th><th>Sumber</th><th>Pengaturan</th><th>Spesifikasi</th><th>Prediksi</th><th>Hasil</th><th>Status</th></tr>" +
+      LOG.map(
+        (r) =>
+          `<tr><td>${r.n}</td><td>${r.src}</td><td class="note">${r.snap}</td><td>${MET[r.k][0]} ${r.op} ${fmt(r.t)}</td><td>${r.p === "" ? "" : fmt(r.p)}</td><td class="num">${fmt(r.v)}</td><td class="${r.ok ? "pass" : "fail"}">${r.ok ? "✔ PASS" : "✖ FAIL"}</td></tr>`,
+      ).join("");
+    $("spCsv").value =
+      "no,sumber,pengaturan,metrik,operator,target,prediksi,hasil,status\n" +
+      LOG.map((r) =>
+        [
+          r.n,
+          r.src,
+          '"' + r.snap + '"',
+          r.k,
+          r.op,
+          r.t,
+          r.p,
+          +r.v.toPrecision(6),
+          r.ok ? "PASS" : "FAIL",
+        ].join(","),
+      ).join("\n");
+  };
+  $("spCopy").onclick = () => {
+    $("spCsv").select();
+    try {
+      navigator.clipboard.writeText($("spCsv").value).catch(() => {});
+    } catch (e) {}
+  };
+
+  /* ===== Pembaruan ===== */
+  function update() {
+    const o = calc();
+    S.o = o;
+    const I = S.in;
+    const want = Math.max(1500, I.h * 1.15, isFinite(o.hmin) ? o.hmin * 1.15 : 0);
+    S.dmax = Math.min(8000, Math.ceil(want / 500) * 500);
+    renderStats(o);
+    renderDer(o);
+    if (S.step >= 3) renderSDD();
+  }
+  function setLevel(u) {
+    document.body.classList.toggle("uni", u);
+    $("bUni").classList.toggle("on", u);
+    $("bSma").classList.toggle("on", !u);
+    update();
+  }
+  $("bSma").onclick = () => setLevel(false);
+  $("bUni").onclick = () => setLevel(true);
+  $("bSdd").onclick = (e) => {
+    S.sdd = !S.sdd;
+    e.currentTarget.classList.toggle("on", S.sdd);
+    e.currentTarget.textContent = "Mode SDD: " + (S.sdd ? "ON" : "OFF");
+  };
+  $("bRun").onclick = (e) => {
+    S.run = !S.run;
+    e.currentTarget.textContent = S.run ? "⏸ Jeda" : "▶ Lanjut";
+  };
+  $("bReset").onclick = () => {
+    S.wm = "iso";
+    $("sWm").value = "iso";
+    loadSource(S.src, true);
+  };
+
+  Object.assign(APP, { calc, SPECS, SRC, fmt, pc, stCol, tagTxt });
+  window.APP = APP;
+  renderSide();
+  for (const k in COMMON) S.in[k] = COMMON[k];
+  loadSource("hutan", true);
+  spU();
+  renderSteps();
+  renderSDD();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    S.run = false;
+    $("bRun").textContent = "▶ Lanjut";
+  }
+}
+</script>
+
+<!-- ==================================================================
+     JAVASCRIPT B · tampilan 3D (three.js dari CDN, perlu internet)
+     Urutan isi: adegan & cahaya → blok tanah → reservoir & sumur → absorber → kompresor
+     → pipa → pabrik beton → sumber CO₂ → partikel → kotak SDD → label → loop animasi
+     ================================================================== -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+{
+  const A = window.APP,
+    S = A.S,
+    view = document.getElementById("view"),
+    msg = document.getElementById("v3msg");
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const Z = 2; // garis proses (z)
+  const FRONT = 8; // muka potongan tanah
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch (e) {
+    msg.textContent =
+      "Perangkat ini tidak mendukung WebGL, jadi tampilan 3D tidak dapat dimuat. Semua angka dan tabel di bawah tetap berfungsi.";
+    throw e;
+  }
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  view.prepend(renderer.domElement);
+  const lr = new CSS2DRenderer();
+  lr.domElement.className = "l2d";
+  view.appendChild(lr.domElement);
+  msg.remove();
+
+  /* ---------- adegan, langit, cahaya ---------- */
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  function canvasTex(w, h, draw, srgb = true) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }
+  scene.background = canvasTex(4, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, "#0d1b3d");
+    gr.addColorStop(0.55, "#34466e");
+    gr.addColorStop(0.85, "#b9805a");
+    gr.addColorStop(1, "#d9a06a");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+  });
+  scene.fog = new THREE.Fog(0x2a3354, 70, 160);
+  scene.add(new THREE.HemisphereLight(0xc7d8ff, 0x4a3520, 0.9));
+  const sun = new THREE.DirectionalLight(0xffe0bd, 2.4);
+  sun.position.set(-18, 30, 22);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 22, bottom: -16, near: 1, far: 90 });
+  sun.shadow.bias = -0.0004;
+  scene.add(sun);
+  const fireLight = new THREE.PointLight(0xff7a2a, 0, 28, 1.6);
+  fireLight.position.set(-14.5, 2.5, 1);
+  scene.add(fireLight);
+
+  const cam = new THREE.PerspectiveCamera(36, 1.6, 0.5, 320);
+  const ctl = new OrbitControls(cam, renderer.domElement);
+  Object.assign(ctl, {
+    enableDamping: true,
+    dampingFactor: 0.08,
+    enablePan: false,
+    minDistance: 22,
+    maxDistance: 80,
+    minPolarAngle: 0.35,
+    maxPolarAngle: 1.52,
+    minAzimuthAngle: -1.05,
+    maxAzimuthAngle: 1.05,
+  });
+  function homeView() {
+    const asp = view.clientWidth / Math.max(1, view.clientHeight),
+      tv = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+    const dist = Math.max(23 / (tv * asp), 17.5 / tv) * 1.02;
+    ctl.target.set(0, -1.2, 0);
+    cam.position.copy(V(9, 11, 43).normalize().multiplyScalar(dist).add(ctl.target));
+    ctl.maxDistance = Math.max(80, dist * 1.3);
+    ctl.update();
+  }
+
+  const M = (c, r = 0.8, m = 0, x = {}) =>
+    new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...x });
+  const add = (geo, mat, pos, parent = scene, cast = true, recv = true) => {
+    const o = new THREE.Mesh(geo, mat);
+    o.position.copy(pos);
+    o.castShadow = cast;
+    o.receiveShadow = recv;
+    parent.add(o);
+    return o;
+  };
+  const steel = M(0xa9b6c4, 0.32, 0.85),
+    pipeMat = M(0x8f9cab, 0.35, 0.8),
+    darkSteel = M(0x4a5666, 0.45, 0.7);
+  function pipe(pts, r = 0.18, mat = pipeMat, parent = scene) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1],
+        b = pts[i],
+        len = a.distanceTo(b);
+      const m = add(
+        new THREE.CylinderGeometry(r, r, len, 18),
+        mat,
+        a.clone().add(b).multiplyScalar(0.5),
+        parent,
+      );
+      m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+    }
+    for (let i = 1; i < pts.length - 1; i++)
+      add(new THREE.SphereGeometry(r * 1.15, 16, 12), mat, pts[i], parent);
+  }
+
+  /* ---------- blok tanah (diorama terpotong) ---------- */
+  const strata = canvasTex(256, 512, (g, w, h) => {
+    const L = [
+      ["#6b4f36", 0.05],
+      ["#7d6650", 0.12],
+      ["#9a8462", 0.2],
+      ["#555a63", 0.12],
+      ["#8a7656", 0.22],
+      ["#5f5648", 0.13],
+      ["#3e414b", 0.16],
+    ];
+    let y = 0;
+    for (const [c, f] of L) {
+      const hh = f * h;
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(0, y);
+      for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x * 0.05 + y) * 2);
+      g.lineTo(w, y + hh + 2);
+      g.lineTo(0, y + hh + 2);
+      g.fill();
+      y += hh;
+    }
+    for (let i = 0; i < 5000; i++) {
+      g.fillStyle = `rgba(${Math.random() < 0.5 ? 0 : 255},${Math.random() < 0.5 ? 0 : 255},${Math.random() < 0.5 ? 0 : 255},.06)`;
+      g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+    }
+  });
+  const rockSide = M(0xffffff, 0.95, 0, { map: strata }),
+    rockDark = M(0x2c2f36, 1);
+  add(
+    new THREE.BoxGeometry(40, 14, 16),
+    [rockSide, rockSide, rockDark, rockDark, rockSide, rockSide],
+    V(0, -7.4, 0),
+    scene,
+    false,
+    true,
+  );
+  const grassTex = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = "#4a6a2f";
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      const s = Math.random();
+      g.fillStyle = s < 0.5 ? "rgba(90,130,55,.5)" : s < 0.8 ? "rgba(40,60,25,.5)" : "rgba(120,100,60,.4)";
+      g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+  });
+  const burntTex = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = "#3b342a";
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      const s = Math.random();
+      g.fillStyle = s < 0.6 ? "rgba(20,18,15,.6)" : s < 0.85 ? "rgba(90,80,60,.5)" : "rgba(140,70,30,.35)";
+      g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+  });
+  const topMat = M(0xffffff, 0.95, 0, { map: grassTex }),
+    soilSide = M(0x5a4330, 1);
+  add(
+    new THREE.BoxGeometry(40, 0.4, 16),
+    [soilSide, soilSide, topMat, soilSide, soilSide, soilSide],
+    V(0, -0.2, 0),
+    scene,
+    false,
+    true,
+  );
+  // area beton & proses: lantai beton
+  add(new THREE.BoxGeometry(27, 0.06, 7), M(0x8d8f91, 0.9), V(5.5, 0.03, Z), scene, false, true);
+
+  /* ---------- penggaris kedalaman, reservoir, sumur, h_min ---------- */
+  const yOf = (d) => -0.6 - (d / S.dmax) * 13.2;
+  const lbls = [];
+  function L(cls, parent = scene) {
+    const d = document.createElement("div");
+    d.className = "lbl " + cls;
+    const o = new CSS2DObject(d);
+    parent.add(o);
+    lbls.push(o);
+    return o;
+  }
+  const setT = (o, t) => {
+    if (o.element.textContent !== t) o.element.textContent = t;
+  };
+  let ruler = new THREE.Group(),
+    rulerMax = -1;
+  scene.add(ruler);
+  function buildRuler() {
+    scene.remove(ruler);
+    ruler.traverse((o) => {
+      if (o.isCSS2DObject) o.element.remove();
+    });
+    ruler = new THREE.Group();
+    scene.add(ruler);
+    const st = S.dmax <= 2000 ? 500 : 1000,
+      tick = M(0xe5e7eb, 0.6);
+    for (let d = 0; d <= S.dmax; d += st) {
+      const y = yOf(d);
+      add(new THREE.BoxGeometry(0.7, 0.06, 0.06), tick, V(-19.55, y, FRONT + 0.04), ruler, false, false);
+      const o = L("tick", ruler);
+      o.position.set(-18.7, y, FRONT + 0.1);
+      o.element.textContent = d.toLocaleString("id-ID") + " m";
+    }
+    rulerMax = S.dmax;
+  }
+  const res = new THREE.Group();
+  scene.add(res);
+  const resMat = M(0x7c5cd6, 0.6, 0, { emissive: 0x2a1060, emissiveIntensity: 0.6 });
+  add(new THREE.BoxGeometry(22, 0.62, 16.3), resMat, V(9, 0, 0), res, false, true);
+  add(new THREE.BoxGeometry(22, 0.5, 16.3), M(0x3a3d45, 0.9), V(9, 0.6, 0), res, false, true);
+  const lblCap = L("mut", res);
+  lblCap.position.set(15, 0.75, FRONT + 0.3);
+  lblCap.element.textContent = "Caprock (lapisan penyegel)";
+  const casing = add(
+    new THREE.CylinderGeometry(0.24, 0.24, 1, 20).translate(0, -0.5, 0),
+    darkSteel,
+    V(5, 0, FRONT - 0.1),
+    scene,
+    false,
+    false,
+  );
+  // kepala sumur
+  add(new THREE.BoxGeometry(0.7, 0.5, 0.7), M(0xc0392b, 0.5, 0.4), V(5, 0.3, FRONT - 0.1));
+  const wheel = new THREE.TorusGeometry(0.22, 0.05, 8, 20);
+  [0, 1].forEach((i) => {
+    const w = add(wheel, M(0xd1d5db, 0.4, 0.8), V(5 + (i ? 0.45 : -0.45), 0.42, FRONT - 0.1));
+    w.rotation.y = Math.PI / 2;
+  });
+  pipe([V(5, 0.8, Z), V(5, 0.8, FRONT - 0.1), V(5, 0.5, FRONT - 0.1)], 0.18);
+  const hminLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([V(-20, 0, FRONT + 0.06), V(20, 0, FRONT + 0.06)]),
+    new THREE.LineDashedMaterial({ color: 0xfacc15, dashSize: 0.6, gapSize: 0.4 }),
+  );
+  hminLine.computeLineDistances();
+  scene.add(hminLine);
+  const lblHmin = L("ye keep");
+  const lblRes = L("pu");
+
+  /* ---------- unit penangkap (absorber) ---------- */
+  add(new THREE.BoxGeometry(3.4, 0.3, 3.4), M(0x9a9c9e, 0.9), V(-6, 0.15, Z));
+  add(new THREE.CylinderGeometry(1.1, 1.1, 8.6, 40), steel, V(-6, 4.6, Z));
+  add(new THREE.SphereGeometry(1.1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), steel, V(-6, 8.9, Z));
+  add(new THREE.CylinderGeometry(0.3, 0.3, 1.8, 20), darkSteel, V(-6, 10.5, Z));
+  const ringG = new THREE.TorusGeometry(1.13, 0.06, 8, 40);
+  for (const y of [1.6, 3.4, 5.2, 7]) {
+    const r = add(ringG, darkSteel, V(-6, y, Z));
+    r.rotation.x = Math.PI / 2;
+  }
+  const liquid = add(
+    new THREE.CylinderGeometry(1.13, 1.13, 1.6, 40, 1, true),
+    new THREE.MeshStandardMaterial({
+      color: 0x34d399,
+      emissive: 0x0f7a52,
+      emissiveIntensity: 0.9,
+      transparent: true,
+      opacity: 0.55,
+      roughness: 0.2,
+    }),
+    V(-6, 2.5, Z),
+    scene,
+    false,
+    false,
+  );
+  // tangga
+  for (let i = 0; i < 16; i++)
+    add(
+      new THREE.BoxGeometry(0.5, 0.05, 0.05),
+      darkSteel,
+      V(-6, 0.6 + i * 0.5, Z + 1.2),
+      scene,
+      false,
+      false,
+    );
+  const lblVent = L("or"),
+    lblCaught = L("gr");
+
+  /* ---------- kompresor ---------- */
+  add(new THREE.BoxGeometry(3.6, 0.25, 2.4), M(0x5b6470, 0.8, 0.3), V(-1, 0.13, Z));
+  add(new THREE.BoxGeometry(2.2, 1.5, 1.7), M(0x2f6f9f, 0.45, 0.45), V(-1.4, 1, Z));
+  const motor = add(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 24), M(0x9ca3af, 0.4, 0.8), V(0.3, 1, Z));
+  motor.rotation.z = Math.PI / 2;
+  const fan = new THREE.Group();
+  fan.position.set(-1.4, 1, Z + 0.9);
+  scene.add(fan);
+  for (let i = 0; i < 4; i++) {
+    const b = add(
+      new THREE.BoxGeometry(0.12, 0.55, 0.03),
+      M(0xe5e7eb, 0.4, 0.6),
+      V(0, 0.28, 0),
+      fan,
+      false,
+      false,
+    );
+    b.geometry.translate(0, 0, 0);
+    const g = new THREE.Group();
+    g.add(b);
+    g.rotation.z = (i * Math.PI) / 2;
+    fan.add(g);
+  }
+  const lblCmp = L("cy");
+
+  /* ---------- pipa utama & percabangan ---------- */
+  pipe([V(-6, 0.8, Z), V(9.2, 0.8, Z)], 0.2);
+  add(new THREE.SphereGeometry(0.36, 20, 14), M(0x22d3ee, 0.3, 0.6), V(5, 0.8, Z));
+  const valve = add(new THREE.TorusGeometry(0.3, 0.05, 8, 20), M(0xfacc15, 0.4, 0.6), V(5, 1.35, Z));
+  valve.rotation.x = Math.PI / 2;
+
+  /* ---------- pabrik beton ---------- */
+  add(new THREE.BoxGeometry(4.2, 3.4, 5), M(0xd6d3cc, 0.85), V(11.2, 1.7, 1));
+  add(new THREE.BoxGeometry(4.5, 0.25, 5.3), M(0x6b7280, 0.6, 0.4), V(11.2, 3.5, 1));
+  add(new THREE.BoxGeometry(1.4, 1.8, 0.05), M(0x3f4652, 0.7), V(11.2, 0.9, 3.53));
+  for (const z of [-1.4, 1.6]) {
+    add(new THREE.CylinderGeometry(1, 1, 4.6, 28), M(0xe5e7eb, 0.5, 0.3), V(15.4, 3, z));
+    add(new THREE.ConeGeometry(1, 0.9, 28), M(0x9ca3af, 0.5, 0.5), V(15.4, 5.75, z));
+    add(
+      new THREE.ConeGeometry(1, 1, 28).rotateX(Math.PI),
+      M(0x9ca3af, 0.5, 0.5),
+      V(15.4, 0.2, z),
+      scene,
+      true,
+      false,
+    );
+    for (const dx of [-0.7, 0.7])
+      for (const dz of [-0.7, 0.7])
+        add(new THREE.CylinderGeometry(0.06, 0.06, 1.2), darkSteel, V(15.4 + dx, 0.6, z + dz));
+  }
+  const belt = add(new THREE.BoxGeometry(3.2, 0.15, 0.6), M(0x374151, 0.7, 0.3), V(13.4, 3.3, 0.1));
+  belt.rotation.z = 0.35;
+  const drum = add(new THREE.CylinderGeometry(0.75, 0.55, 1.8, 24), M(0xf59e0b, 0.5, 0.3), V(11.2, 4.3, 1));
+  drum.rotation.z = Math.PI / 2.4;
+  const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 0.42, 0.42), M(0xb8bcc2, 0.95), 24);
+  blocks.castShadow = blocks.receiveShadow = true;
+  blocks.count = 0;
+  scene.add(blocks);
+  {
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < 24; i++) {
+      const c = i % 4,
+        row = Math.floor(i / 4) % 3,
+        lay = Math.floor(i / 12);
+      m.setPosition(13.6 + c * 0.92, 0.24 + row * 0.44, 4.6 + lay * 0.5);
+      blocks.setMatrixAt(i, m);
+    }
+  }
+  const lblBet = L("ye");
+
+  /* ---------- sumber (dibangun ulang saat ganti sumber) ---------- */
+  const src = new THREE.Group();
+  scene.add(src);
+  let carBody = null,
+    fireSpots = [],
+    groundGlow = null;
+  const lblSrc = L("src");
+  lblSrc.position.set(-14.5, 0.4, FRONT - 0.4);
+  function clearSrc() {
+    src.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry.dispose();
+      }
+    });
+    src.clear();
+    carBody = null;
+    fireSpots = [];
+    groundGlow = null;
+  }
+  const glowTex = canvasTex(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, "rgba(255,150,50,.95)");
+    r.addColorStop(0.35, "rgba(255,90,20,.45)");
+    r.addColorStop(1, "rgba(255,60,0,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, w, h);
+  });
+  function tree(x, z, burnt) {
+    const h = 2.2 + Math.random() * 1.6;
+    add(
+      new THREE.CylinderGeometry(0.12, 0.16, 1.1, 8),
+      M(burnt ? 0x120e0b : 0x3b2a1f, 0.95),
+      V(x, 0.55, z),
+      src,
+    );
+    const k = burnt ? 0.78 : 1,
+      c = burnt ? M(0x0f0c0a, 1, 0, { emissive: 0x5a1800, emissiveIntensity: 0.12 }) : M(0x2f5d32, 0.85);
+    add(new THREE.ConeGeometry(0.85 * k, h, 9), c, V(x, 1 + h / 2, z), src);
+    add(new THREE.ConeGeometry(0.62 * k, h * 0.7, 9), c, V(x, 1.3 + h * 0.75, z), src);
+    if (burnt) fireSpots.push({ p: V(x, 0, z), tree: true, h });
+  }
+  const SRCDEF = {
+    hutan: {
+      build() {
+        for (let i = 0; i < 26; i++) {
+          const x = -19 + Math.random() * 9,
+            z = -4.5 + Math.random() * 10;
+          tree(x, z, !(z < -1.6 && Math.random() < 0.85) && x > -18.6 && x < -10.4);
+        }
+        for (let i = 0; i < 12; i++) {
+          const a = Math.random() * 6.283,
+            r = Math.sqrt(Math.random()) * 3.4;
+          fireSpots.push({ p: V(-14.5 + Math.cos(a) * r, 0, 1 + Math.sin(a) * r), tree: false, h: 0.6 });
+        }
+        groundGlow = add(
+          new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({
+            map: glowTex,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+          V(-14.5, 0.05, 1),
+          src,
+          false,
+          false,
+        );
+        const hood = add(
+          new THREE.CylinderGeometry(1.2, 5.6, 1.6, 40, 1, true),
+          M(0x7f93a8, 0.35, 0.8, { side: THREE.DoubleSide }),
+          V(-14.5, 7.4, 1),
+          src,
+        );
+        for (const [dx, dz] of [
+          [-4, -3],
+          [4, -3],
+          [-4, 4],
+          [4, 4],
+        ])
+          pipe([V(-14.5 + dx, 0, 1 + dz), V(-14.5 + dx * 0.95, 6.7, 1 + dz * 0.95)], 0.08, darkSteel, src);
+        pipe([V(-14.5, 8.1, 1), V(-14.5, 8.6, 1), V(-7.1, 8.6, Z)], 0.36, pipeMat, src);
+        fireLight.intensity = 60;
+        topMat.map = burntTex;
+        topMat.needsUpdate = true;
+      },
+      spawn() {
+        const x = -18.5 + Math.random() * 8,
+          z = -3 + Math.random() * 8;
+        return [
+          V(x, 1.3, z),
+          [V(x, 5, z), V(-14.5, 7.2, 1), V(-14.5, 8.6, 1), V(-7.1, 8.6, Z), V(-6, 7.6, Z)],
+        ];
+      },
+      smoke: true,
+    },
+    kopi: {
+      build() {
+        add(new THREE.BoxGeometry(6, 2.6, 3.6), M(0x3f5f4a, 0.7, 0.2), V(-14.5, 1.3, 1), src);
+        add(new THREE.BoxGeometry(6.3, 0.25, 3.9), M(0x2f4a3a, 0.6, 0.3), V(-14.5, 2.72, 1), src);
+        const win = add(
+          new THREE.PlaneGeometry(4.6, 1.6),
+          new THREE.MeshStandardMaterial({
+            color: 0x9fd8f0,
+            transparent: true,
+            opacity: 0.22,
+            roughness: 0.05,
+            metalness: 0.1,
+          }),
+          V(-14.5, 1.4, 2.81),
+          src,
+          false,
+          false,
+        );
+        const heap = add(
+          new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+          M(0x3b2416, 1),
+          V(-14.8, 0.15, 1),
+          src,
+        );
+        heap.scale.set(2.6, 1.1, 1.5);
+        for (let i = 0; i < 5; i++) {
+          const s = add(
+            new THREE.SphereGeometry(0.5, 14, 10),
+            M(0xa07a50, 0.95),
+            V(-18.6 + (i % 3) * 0.95, 0.35 + Math.floor(i / 3) * 0.55, 4 + (i % 2) * 0.4),
+            src,
+          );
+          s.scale.set(1, 0.65, 0.75);
+        }
+        pipe([V(-12.5, 2.6, 1), V(-12.5, 5, 1), V(-7.1, 5, Z)], 0.2, pipeMat, src);
+        fireLight.intensity = 0;
+        topMat.map = grassTex;
+        topMat.needsUpdate = true;
+      },
+      spawn() {
+        return [
+          V(-16.5 + Math.random() * 3.4, 0.9 + Math.random() * 0.4, 0.3 + Math.random() * 1.4),
+          [V(-12.5, 2.3, 1), V(-12.5, 5, 1), V(-7.1, 5, Z), V(-6, 5, Z)],
+        ];
+      },
+    },
+    mobil: {
+      build() {
+        add(new THREE.BoxGeometry(12, 0.03, 3.6), M(0x2b2d31, 0.9), V(-14, 0.02, 0.6), src, false, true);
+        for (let i = 0; i < 5; i++)
+          add(
+            new THREE.BoxGeometry(1, 0.035, 0.12),
+            M(0xf5f5f5, 0.6),
+            V(-19 + i * 2.4, 0.03, -0.9),
+            src,
+            false,
+            true,
+          );
+        const car = new THREE.Group();
+        car.position.set(-14.6, 0, 0.4);
+        src.add(car);
+        carBody = car;
+        const paint = M(0xb4232c, 0.28, 0.6);
+        add(new THREE.BoxGeometry(4.6, 0.85, 2), paint, V(0, 0.85, 0), car);
+        add(new THREE.BoxGeometry(2.5, 0.75, 1.8), paint, V(0.15, 1.62, 0), car);
+        const glass = M(0x0f1c2a, 0.08, 0.9);
+        add(new THREE.BoxGeometry(2.3, 0.6, 1.84), glass, V(0.15, 1.62, 0), car, false, false);
+        for (const [x, z] of [
+          [-1.5, 1],
+          [1.5, 1],
+          [-1.5, -1],
+          [1.5, -1],
+        ]) {
+          const w = add(
+            new THREE.CylinderGeometry(0.45, 0.45, 0.35, 24),
+            M(0x111111, 0.8),
+            V(x, 0.45, z),
+            car,
+          );
+          w.rotation.x = Math.PI / 2;
+          const hub = add(
+            new THREE.CylinderGeometry(0.22, 0.22, 0.37, 16),
+            M(0xcbd5e1, 0.3, 0.9),
+            V(x, 0.45, z),
+            car,
+            false,
+            false,
+          );
+          hub.rotation.x = Math.PI / 2;
+        }
+        for (const z of [-0.65, 0.65])
+          add(
+            new THREE.BoxGeometry(0.06, 0.18, 0.4),
+            M(0xfff4c2, 0.3, 0, { emissive: 0xfff0b0, emissiveIntensity: 1.5 }),
+            V(-2.32, 0.95, z),
+            car,
+            false,
+            false,
+          );
+        add(
+          new THREE.CylinderGeometry(0.08, 0.08, 0.5, 12).rotateZ(Math.PI / 2),
+          darkSteel,
+          V(2.45, 0.42, -0.6),
+          car,
+        );
+        pipe(
+          [V(-11.95, 0.42, -0.2), V(-10, 0.42, -0.2), V(-8.2, 1.5, Z), V(-7.1, 1.6, Z)],
+          0.15,
+          M(0x1f2937, 0.7, 0.1),
+          src,
+        );
+        fireLight.intensity = 0;
+        topMat.map = grassTex;
+        topMat.needsUpdate = true;
+      },
+      spawn() {
+        return [V(-11.95, 0.42, -0.2), [V(-10, 0.42, -0.2), V(-8.2, 1.5, Z), V(-7.1, 1.6, Z), V(-6, 1.8, Z)]];
+      },
+    },
+  };
+
+  /* ---------- partikel (shader titik bercahaya) ---------- */
+  const glowVS = `attribute vec3 color;attribute float alpha;attribute float size;uniform float uScale;varying vec3 vC;varying float vA;
+void main(){vC=color;vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=size*uScale/-mv.z;gl_Position=projectionMatrix*mv;}`;
+  const glowFS = `varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.0,d);gl_FragColor=vec4(vC,a*vA);}`;
+  function pointsSys(max, blend) {
+    const g = new THREE.BufferGeometry(),
+      p = new Float32Array(max * 3),
+      c = new Float32Array(max * 3),
+      a = new Float32Array(max),
+      s = new Float32Array(max);
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute("color", new THREE.BufferAttribute(c, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute("alpha", new THREE.BufferAttribute(a, 1).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute("size", new THREE.BufferAttribute(s, 1).setUsage(THREE.DynamicDrawUsage));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uScale: { value: 500 } },
+      vertexShader: glowVS,
+      fragmentShader: glowFS,
+      transparent: true,
+      depthWrite: false,
+      blending: blend,
+    });
+    const pts = new THREE.Points(g, mat);
+    pts.frustumCulled = false;
+    scene.add(pts);
+    if (blend === THREE.AdditiveBlending && max === 900) {
+      mat.depthTest = false;
+      pts.renderOrder = 10;
+    }
+    return {
+      g,
+      p,
+      c,
+      a,
+      s,
+      mat,
+      max,
+      write(list, fn) {
+        let n = 0;
+        for (const q of list) {
+          if (n >= max) break;
+          fn(q, n);
+          n++;
+        }
+        g.setDrawRange(0, n);
+        for (const k of ["position", "color", "alpha", "size"]) g.attributes[k].needsUpdate = true;
+      },
+    };
+  }
+  const GLOW = pointsSys(900, THREE.AdditiveBlending),
+    SMOKE = pointsSys(420, THREE.NormalBlending),
+    FIRE = pointsSys(700, THREE.AdditiveBlending),
+    EMBER = pointsSys(160, THREE.AdditiveBlending),
+    STORE = pointsSys(320, THREE.AdditiveBlending);
+  const COL = {
+    src: new THREE.Color(0xbfe9ff),
+    cap: new THREE.Color(0x34d399),
+    vent: new THREE.Color(0xfb923c),
+    bet: new THREE.Color(0xfacc15),
+    sto: new THREE.Color(0xa78bfa),
+  };
+  let fire = [],
+    embers = [],
+    fireT = 0,
+    emberT = 0,
+    P = [],
+    smoke = [],
+    stored = [],
+    nBlocks = 0,
+    acc = { v: 0, b: 0 },
+    spawnT = 0,
+    smokeT = 0,
+    t = 0;
+  function atCapture(p) {
+    acc.v += 1 - S.in.eta;
+    if (acc.v >= 1 - 1e-9) {
+      acc.v -= 1;
+      p.k = "vent";
+      p.path = [
+        V(-6, 9.6, Z),
+        V(-6, 11.6, Z),
+        V(-6 + Math.random() * 4 - 1.2, 17 + Math.random() * 3, Z - 1 + Math.random() * 2),
+      ];
+      p.end = (q) => (q.dead = 1);
+    } else {
+      p.k = "cap";
+      p.path = [V(-6, 0.8, Z), V(5, 0.8, Z)];
+      p.end = split;
+    }
+  }
+  function split(p) {
+    acc.b += S.in.alpha;
+    if (acc.b >= 1 - 1e-9) {
+      acc.b -= 1;
+      p.k = "bet";
+      p.path = [V(9.2, 0.8, Z)];
+      p.end = (q) => {
+        q.dead = 1;
+        nBlocks = Math.min(24, nBlocks + 0.2);
+      };
+    } else {
+      const yR = yOf(S.in.h),
+        u = Math.random(),
+        v = Math.random() * 2 - 1;
+      p.k = "sto";
+      p.path = [V(5, 0.8, FRONT - 0.1), V(5, yR, FRONT + 0.2), V(-1.5 + u * 21, yR + v * 0.24, FRONT + 0.22)];
+      p.end = (q) => {
+        q.dead = 1;
+        stored.push([u, v]);
+        if (stored.length > 300) stored.shift();
+      };
+    }
+  }
+  function simulate(dt) {
+    t += dt;
+    spawnT += dt;
+    const def = SRCDEF[S.src];
+    while (spawnT > 0.085) {
+      spawnT -= 0.085;
+      if (P.length < 880) {
+        const [p, path] = def.spawn();
+        P.push({ p, path, k: "src", end: atCapture });
+      }
+    }
+    const sp = 5.2 * dt;
+    for (const q of P) {
+      let move = sp;
+      while (move > 0 && !q.dead) {
+        if (!q.path.length) {
+          q.end(q);
+          continue;
+        }
+        const tg = q.path[0],
+          d = q.p.distanceTo(tg);
+        if (d <= move) {
+          q.p.copy(tg);
+          q.path.shift();
+          move -= d;
+          if (!q.path.length) q.end(q);
+        } else {
+          q.p.lerp(tg, move / d);
+          move = 0;
+        }
+      }
+    }
+    P = P.filter((q) => !q.dead);
+    if (def.smoke && fireSpots.length) {
+      const pick = () => fireSpots[(Math.random() * fireSpots.length) | 0];
+      fireT += dt;
+      while (fireT > 0.003) {
+        fireT -= 0.003;
+        if (fire.length < 690) {
+          const s = pick(),
+            a = Math.random() * 6.283,
+            r = Math.random() * (s.tree ? 0.55 : 0.7);
+          fire.push({
+            p: V(
+              s.p.x + Math.cos(a) * r,
+              0.1 + Math.random() * (s.tree ? s.h * 1.1 : 0.4),
+              s.p.z + Math.sin(a) * r,
+            ),
+            v: 1.4 + Math.random() * 2.2,
+            life: 0.45 + Math.random() * 0.7,
+            age: 0,
+            sz: 1.1 + Math.random() * 1.4,
+            ph: Math.random() * 6,
+          });
+        }
+      }
+      emberT += dt;
+      while (emberT > 0.03) {
+        emberT -= 0.03;
+        if (embers.length < 155) {
+          const s = pick();
+          embers.push({
+            p: V(s.p.x + Math.random() - 0.5, 1 + Math.random() * 2, s.p.z + Math.random() - 0.5),
+            v: 1.8 + Math.random() * 2,
+            life: 1.8 + Math.random() * 1.8,
+            age: 0,
+            ph: Math.random() * 6,
+          });
+        }
+      }
+      smokeT += dt;
+      while (smokeT > 0.045) {
+        smokeT -= 0.045;
+        if (smoke.length < 410) {
+          const s = pick();
+          smoke.push({
+            p: V(s.p.x + Math.random() - 0.5, 2.4 + Math.random() * 1.5, s.p.z + Math.random() - 0.5),
+            a: 0,
+            s: 2 + Math.random() * 1.4,
+            esc: Math.random() < 0.18,
+            ph: Math.random() * 6,
+          });
+        }
+      }
+    }
+    for (const f of fire) {
+      f.age += dt;
+      f.p.y += f.v * dt * (1 + f.age);
+      f.p.x += (Math.sin(t * 7 + f.ph) * 0.5 + 0.25) * dt;
+      f.p.z += Math.cos(t * 6 + f.ph) * 0.35 * dt;
+    }
+    fire = fire.filter((f) => f.age < f.life);
+    for (const e of embers) {
+      e.age += dt;
+      e.p.y += e.v * dt;
+      e.p.x += (Math.sin(t * 3 + e.ph) * 0.8 + 0.4) * dt;
+      e.p.z += Math.cos(t * 2.5 + e.ph) * 0.6 * dt;
+    }
+    embers = embers.filter((e) => e.age < e.life && e.p.y < 9);
+    for (const m of smoke) {
+      const up = m.p.y < 6.4 || m.esc;
+      m.p.y += (1.5 + m.a) * dt;
+      if (m.esc && m.p.y > 6) {
+        m.p.x += (m.p.x + 14.5) * 0.35 * dt;
+        m.p.z += (m.p.z - 1) * 0.35 * dt;
+      } else {
+        m.p.x += (-14.5 - m.p.x) * 0.3 * dt;
+        m.p.z += (1 - m.p.z) * 0.3 * dt;
+      }
+      m.p.x += Math.sin(t + m.ph) * 0.2 * dt;
+      m.a += dt * (m.esc ? 0.16 : 0.24);
+      m.s += dt * 1.6;
+      if (!m.esc && m.p.y > 7.6) m.a = 1;
+    }
+    smoke = smoke.filter((m) => m.a < 1);
+    if (groundGlow) groundGlow.material.opacity = 0.75 + 0.2 * Math.sin(t * 8) + 0.08 * Math.sin(t * 19);
+    nBlocks = Math.min(24, nBlocks);
+    // gerakan properti
+    if (S.src === "hutan") fireLight.intensity = 55 + 12 * Math.sin(t * 9) + 8 * Math.sin(t * 21);
+    fan.rotation.z -= dt * 9;
+    valve.rotation.z += dt * 0.5;
+    drum.rotation.y += dt * 1.5;
+    if (carBody) carBody.position.y = 0.012 * Math.sin(t * 40);
+  }
+  function writePoints(yR) {
+    GLOW.write(P, (q, i) => {
+      GLOW.p.set([q.p.x, q.p.y, q.p.z], i * 3);
+      const c = COL[q.k];
+      GLOW.c.set([c.r, c.g, c.b], i * 3);
+      GLOW.a[i] = q.k === "vent" ? Math.max(0, Math.min(1, (17.5 - q.p.y) / 6)) : 1;
+      GLOW.s[i] = q.k === "src" ? 0.32 : 0.42;
+    });
+    SMOKE.write(smoke, (m, i) => {
+      SMOKE.p.set([m.p.x, m.p.y, m.p.z], i * 3);
+      const g = 0.1 + 0.22 * m.a;
+      SMOKE.c.set([g, g * 0.96, g * 0.94], i * 3);
+      SMOKE.a[i] = 0.75 * Math.sin(Math.PI * Math.min(1, m.a * 1.1));
+      SMOKE.s[i] = m.s;
+    });
+    const C1 = [1, 0.93, 0.7],
+      C2 = [1, 0.52, 0.1],
+      C3 = [0.42, 0.06, 0.01],
+      mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    FIRE.write(fire, (f, i) => {
+      const k = f.age / f.life;
+      FIRE.p.set([f.p.x, f.p.y, f.p.z], i * 3);
+      FIRE.c.set(k < 0.3 ? mix(C1, C2, k / 0.3) : mix(C2, C3, (k - 0.3) / 0.7), i * 3);
+      FIRE.a[i] = Math.min(1, k * 8) * (1 - k) * 0.85;
+      FIRE.s[i] = f.sz * (1 - 0.55 * k);
+    });
+    EMBER.write(embers, (e, i) => {
+      const k = e.age / e.life;
+      EMBER.p.set([e.p.x, e.p.y, e.p.z], i * 3);
+      EMBER.c.set([1, 0.55 + 0.3 * Math.sin(t * 20 + e.ph) * 0.5, 0.12], i * 3);
+      EMBER.a[i] = 1 - k;
+      EMBER.s[i] = 0.13;
+    });
+    const sc = { gas: 0.7, cair: 0.85, superkritis: 1 }[S.o.phase];
+    STORE.write(stored, (s, i) => {
+      STORE.p.set([-1.5 + s[0] * 21, yR + s[1] * 0.24, FRONT + 0.22], i * 3);
+      STORE.c.set([0.75 * sc, 0.62 * sc, 1], i * 3);
+      STORE.a[i] = sc;
+      STORE.s[i] = 0.3;
+    });
+  }
+
+  /* ---------- SDD: kotak putus-putus + label ---------- */
+  const REG = {
+    "SPEC-01": [[-19.8, 0, -5], [-9.2, 9.6, 6.4], "top"],
+    "SPEC-02": [[-7.5, 0, Z - 1.6], [-4.5, 11.5, Z + 1.6], "top"],
+    "SPEC-04": [[-2.8, 0, Z - 1.4], [0.9, 2.2, Z + 1.4], "bot"],
+    "SPEC-05": [[4.3, 0, Z - 0.8], [5.7, 1.7, Z + 0.8], "top"],
+    "SPEC-06": [[8.7, 0, -2.8], [17.6, 6.6, 5.8], "top"],
+    "SPEC-07": [[2, -14.2, FRONT - 0.2], [20, -0.5, FRONT + 0.4], "bot"],
+  };
+  const sdd = new THREE.Group();
+  scene.add(sdd);
+  const SB = {};
+  for (const [id, [a, b, pos]] of Object.entries(REG)) {
+    const size = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+      c = V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    const ln = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z)),
+      new THREE.LineDashedMaterial({
+        color: 0x22d3ee,
+        dashSize: 0.35,
+        gapSize: 0.25,
+        transparent: true,
+        opacity: 0.9,
+      }),
+    );
+    ln.position.copy(c);
+    ln.computeLineDistances();
+    sdd.add(ln);
+    const lb = L("pill", sdd);
+    lb.position.set(
+      id === "SPEC-07" ? 16.5 : c.x,
+      pos === "top" ? b[1] + 0.5 : id === "SPEC-07" ? -12.6 : a[1] - 0.6,
+      pos === "bot" ? b[2] : c.z,
+    );
+    SB[id] = { ln, lb };
+  }
+
+  /* ---------- label nilai ---------- */
+  function updateLabels(o, I, yR) {
+    const f = A.fmt;
+    setT(lblSrc, "Sumber: " + A.SRC[S.src].name);
+    lblVent.position.set(-6, 14.2, Z);
+    setT(lblVent, "Lepas ke udara: " + f(o.ml) + " kg (" + A.pc(1 - I.eta) + ")");
+    lblCaught.position.set(-3.3, 4.2, Z);
+    setT(lblCaught, "Tertangkap: " + f(o.mt) + " kg");
+    lblCmp.position.set(-1, 3, Z);
+    setT(lblCmp, "Kompresor · E = " + f(o.kWh) + " kWh");
+    lblBet.position.set(11.2, 5.2, 1);
+    setT(lblBet, "Ke beton: " + f(o.mb) + " kg CO₂ ≈ " + f(o.Vb) + " m³ beton");
+    lblRes.position.set(12, yR - 1.15, FRONT + 0.3);
+    setT(lblRes, "h = " + f(I.h) + " m · " + f(o.Ph / 1e6) + " MPa · " + f(o.Th) + " K · " + o.phase);
+    lblRes.element.classList.toggle("bad", o.phase !== "superkritis");
+    const hv = isFinite(o.hmin) && o.hmin <= S.dmax;
+    hminLine.visible = lblHmin.visible = hv;
+    if (hv) {
+      const yh = yOf(o.hmin);
+      hminLine.position.y = yh;
+      lblHmin.position.set(-12, yh + 0.4, FRONT + 0.3);
+      setT(lblHmin, "h_min = " + f(o.hmin) + " m (batas superkritis)");
+    }
+    sdd.visible = S.sdd;
+    for (const o2 of sdd.children) if (o2.isCSS2DObject) o2.visible = S.sdd;
+    if (S.sdd)
+      for (const s of A.SPECS) {
+        const b = SB[s.id];
+        if (!b) continue;
+        let col = "#22d3ee",
+          txt;
+        if (S.step === 0) txt = s.id + " · " + s.name;
+        else if (S.step === 1) txt = "Plan · " + s.mod;
+        else if (S.step === 2) txt = s.task + " · " + s.name;
+        else if (S.step === 3) txt = s.fn;
+        else {
+          const r = s.chk(o, I);
+          col = A.stCol[r[0]];
+          txt = s.id + " " + A.tagTxt(r);
+        }
+        setT(b.lb, txt);
+        b.lb.element.style.borderColor = col;
+        b.lb.element.style.color = col;
+        b.ln.material.color.set(col);
+      }
+  }
+
+  /* ---------- loop ---------- */
+  let lastSrc = null,
+    lastGen = -1,
+    last = performance.now(),
+    tick = 0;
+  function resize() {
+    const w = view.clientWidth,
+      h = view.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    lr.setSize(w, h);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    const u = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
+    for (const s of [GLOW, SMOKE, STORE, FIRE, EMBER]) s.mat.uniforms.uScale.value = u;
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(view);
+  resize();
+  homeView();
+  document.getElementById("bCam").onclick = homeView;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const o = S.o;
+    if (!o) return;
+    if (S.src !== lastSrc || A.gen !== lastGen) {
+      clearSrc();
+      SRCDEF[S.src].build();
+      lastSrc = S.src;
+      lastGen = A.gen;
+      P = [];
+      smoke = [];
+      fire = [];
+      embers = [];
+      stored = [];
+      nBlocks = 0;
+      acc = { v: 0, b: 0 };
+    }
+    if (S.dmax !== rulerMax) buildRuler();
+    const yR = Math.min(-0.9, yOf(S.in.h));
+    res.position.y = yR;
+    casing.scale.y = -yR;
+    resMat.color.set({ gas: 0x8f84b0, cair: 0x3b82f6, superkritis: 0x7c3aed }[o.phase]);
+    resMat.emissiveIntensity = { gas: 0.15, cair: 0.4, superkritis: 0.8 }[o.phase];
+    if (S.run) simulate(dt);
+    blocks.count = Math.floor(nBlocks);
+    blocks.instanceMatrix.needsUpdate = true;
+    writePoints(yR);
+    if (tick++ % 5 === 0) updateLabels(o, S.in, yR);
+    ctl.update();
+    renderer.render(scene, cam);
+    lr.render(scene, cam);
+  }
+  requestAnimationFrame(loop);
+  window.__scene3dReady = true;
+  window.__view3d = { cam, ctl };
+}
+</script>
+
+<!-- ==================================================================
+     JAVASCRIPT C · pesan cadangan bila tampilan 3D gagal dimuat dalam 12 detik
+     ================================================================== -->
+<script>
+setTimeout(() => {
+  if (!window.__scene3dReady) {
+    const m = document.getElementById("v3msg");
+    if (m)
+      m.textContent =
+        "Tampilan 3D gagal dimuat (perlu koneksi internet untuk pustaka three.js). Semua angka dan tabel di bawah tetap berfungsi.";
+  }
+}, 12000);
+</script>
+
+<!-- ==================================================================
+     JAVASCRIPT D · tab Tentang, menu aktif, tombol "Lihat di lab", salin sitasi, animasi ilustrasi
+     ================================================================== -->
+<script>
+{
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const h = document.querySelector(".heroart");
+    if (h && h.pauseAnimations) h.pauseAnimations();
+  }
+  document.querySelectorAll(".scard button[data-src]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const s = document.getElementById("sSrc");
+        s.value = b.dataset.src;
+        s.dispatchEvent(new Event("change"));
+        document.getElementById("lab").scrollIntoView();
+      }),
+  );
+  const links = [...document.querySelectorAll("#navlinks a")];
+  const io = new IntersectionObserver(
+    (es) => {
+      for (const e of es)
+        if (e.isIntersecting) {
+          links.forEach((a) => a.classList.toggle("act", a.getAttribute("href") === "#" + e.target.id));
+        }
+    },
+    { rootMargin: "-45% 0px -50% 0px" },
+  );
+  /* id section untuk menyorot menu aktif: samakan dengan menu #navlinks */
+  ["materi", "lab", "hasil", "sdd", "inkuiri", "about"].forEach((id) =>
+    io.observe(document.getElementById(id)),
+  );
+  /* ===== Tab Tentang =====
+     Alamat #about  → tampilkan tab Tentang saja (kartu identitas di paling atas).
+     Alamat lain    → tampilkan halaman utama dan gulir ke bagian yang dipilih. */
+  const route = () => {
+    const id = location.hash.slice(1);
+    const about = id === "about";
+    const wasAbout = document.body.classList.contains("page-about");
+    document.body.classList.toggle("page-about", about);
+    if (about) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      const nav = document.getElementById("navlinks");
+      nav.scrollLeft = nav.scrollWidth; /* di ponsel, geser menu agar "Tentang" terlihat */
+    } else if (wasAbout) {
+      const el = id && document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "instant" });
+      else window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  };
+  addEventListener("hashchange", route);
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    if (a.hasAttribute("data-top")) {
+      e.preventDefault();
+      window.scrollTo({ top: 0 });
+    } else if (a.getAttribute("href") === location.hash) {
+      e.preventDefault();
+      route();
+    }
+  });
+  route();
+
+  /* tombol salin sitasi (bagian Tentang) */
+  const bCite = document.getElementById("bCite"),
+    citeTx = document.getElementById("citeTx");
+  if (bCite && citeTx)
+    bCite.onclick = () => {
+      const ok = () => {
+        bCite.textContent = "Tersalin ✓";
+        setTimeout(() => {
+          bCite.textContent = "Salin sitasi";
+        }, 1800);
+      };
+      const pick = () => {
+        const r = document.createRange();
+        r.selectNodeContents(citeTx);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        bCite.textContent = "Tekan Ctrl+C";
+        setTimeout(() => {
+          bCite.textContent = "Salin sitasi";
+        }, 2500);
+      };
+      try {
+        navigator.clipboard.writeText(citeTx.textContent).then(ok, pick);
+      } catch (e) {
+        pick();
+      }
+    };
+}
+</script>
+</body>
+</html>
